@@ -6,7 +6,7 @@ ext {
   PowerAuthSdkRN_minSdkVersion = 24
   PowerAuthSdkRN_compileSdkVersion = 37
   PowerAuthSdkRN_ndkVersion = "27.1.12297006"
-  PowerAuthSdkRN_reactNativeVersion = "0.87.0"
+  PowerAuthSdkRN_reactNativeVersion = "0.88.1"
 }
 
 apply plugin: "com.android.library"

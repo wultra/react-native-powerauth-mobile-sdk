@@ -19,18 +19,28 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     dependencyProvider = RCTAppDependencyProvider()
     reactNativeFactory = RCTReactNativeFactory(delegate: self)
     window = UIWindow(windowScene: windowScene)
-    (UIApplication.shared.delegate as? AppDelegate)?.window = window
 
-    // RN 0.87 cannot take the scene's connection options yet, only app launch options.
+#if DEBUG
+    reactNativeFactory?.devMenuConfiguration = RCTDevMenuConfiguration(
+      devMenuEnabled: true,
+      shakeGestureEnabled: true,
+      keyboardShortcutsEnabled: true
+    )
+#endif
+
     reactNativeFactory?.startReactNative(
       withModuleName: "testapp",
       in: window,
-      launchOptions: nil
+      connectionOptions: connectionOptions
     )
   }
 
-  override func sourceURL(for bridge: RCTBridge) -> URL? {
-    self.bundleURL()
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    RCTLinkingManager.scene(scene, openURLContexts: URLContexts)
+  }
+
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    RCTLinkingManager.scene(scene, continue: userActivity)
   }
 
   override func bundleURL() -> URL? {
