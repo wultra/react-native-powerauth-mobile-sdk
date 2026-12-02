@@ -33,6 +33,9 @@
     "Package.swift",
     "react-native-powerauth-mobile-sdk.podspec"
   ],
+  "swiftpmConfig": {
+    "name": "ReactNativePowerauthMobileSdk"
+  },
   "homepage": "https://www.wultra.com/mobile-security-suite",
   "repository": {
     "type": "git",

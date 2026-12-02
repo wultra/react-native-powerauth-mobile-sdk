@@ -1,5 +1,5 @@
 // Copyright 2026 Wultra s.r.o. Licensed under the Apache License, Version 2.0.
-import Config from 'react-native-config';
+import Config from './Config';
 import { TestExecutor } from './TestExecutor';
 import { ManualTesting } from './ManualTesting';
 import { button, element } from './dom';

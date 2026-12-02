@@ -1,5 +1,5 @@
 // Copyright 2026 Wultra s.r.o. Licensed under the Apache License, Version 2.0.
-import Config from 'react-native-config';
+import Config from '../Config';
 import type { PowerAuth } from 'react-native-powerauth-mobile-sdk';
 import { fetchServerConfiguration } from './serverConfiguration';
 
