@@ -35,7 +35,9 @@ This Yarn 4.3.1 monorepo publishes the React Native and Cordova wrappers:
   implementations live in `packages/lib-shared/android/src/main/java/com/wultra/android/powerauth/js/`,
   and shared iOS code lives in `packages/lib-shared/ios/PowerAuth/`.
 * `packages/lib-rn/` contains the React Native manifest, native adapters,
-  platform header, and podspec. Its Yarn workspace name remains
+  platform header, `Package.swift`, and podspec. iOS integration is Swift
+  Package Manager only; the podspec refuses CocoaPods installs and ships only
+  because the Community CLI detects iOS libraries by it. Its Yarn workspace name remains
   `react-native-powerauth-mobile-sdk`.
 * `packages/lib-cordova/` contains the Cordova manifest, `plugin.xml` template,
   native adapters, and TypeScript overrides in `src/internal/`. Its Yarn

@@ -49,7 +49,9 @@ on the matching platform.
   implementations in `android/` and `ios/`. The public API is assembled by
   `packages/lib-shared/js/index.ts`.
 - `packages/lib-rn/` contains React Native adapters, platform configuration,
-  and the podspec. Its workspace name is
+  `Package.swift`, and the podspec. iOS integration is Swift Package Manager
+  only; the podspec refuses CocoaPods installs and ships only because the
+  Community CLI detects iOS libraries by it. Its workspace name is
   `react-native-powerauth-mobile-sdk`.
 - `packages/lib-cordova/` contains Cordova adapters and the `plugin.xml`
   template. Its `src/` files overlay shared TypeScript internals during the
