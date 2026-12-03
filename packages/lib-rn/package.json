@@ -26,13 +26,15 @@
     "android/src/main/java/com/wultra/android/powerauth/reactnative/*.*",
     "android/build.gradle",
     "lib/**/*",
-    "ios/PowerAuth.xcodeproj/project.pbxproj",
     "ios/PowerAuth/*.m",
     "ios/PowerAuth/*.c",
     "ios/PowerAuth/*.h",
     "Package.swift",
     "react-native-powerauth-mobile-sdk.podspec"
   ],
+  "swiftpmConfig": {
+    "name": "ReactNativePowerauthMobileSdk"
+  },
   "homepage": "https://www.wultra.com/mobile-security-suite",
   "repository": {
     "type": "git",

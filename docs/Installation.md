@@ -19,28 +19,35 @@ The library is available for the following __React Native (0.88+)__ platforms:
 npm i react-native-powerauth-mobile-sdk --save
 ```
 
-#### 2. Configure iOS dependencies
+#### 2. Configure iOS with Swift Package Manager
 
-CocoaPods remains the default and supported React Native integration. Install the pods:
+On iOS, the SDK integrates with Swift Package Manager (SwiftPM) only. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager. `pod install` fails with a pointer to the migration guide.
 
-```sh
-cd ios
-pod install
-```
+1. Use React Native Community CLI 21 or later, so that `react-native run-ios` finds the Xcode project without a `Podfile`. Keep the Community CLI packages at the same version, and match `@react-native/community-cli-plugin` to your React Native version:
 
-React Native 0.88 also provides experimental, opt-in Swift Package Manager support. To try it instead of CocoaPods, run this once from the application root:
+   ```sh
+   npm install --save-dev --save-exact \
+     @react-native-community/cli@21.0.0 \
+     @react-native-community/cli-platform-ios@21.0.0 \
+     @react-native-community/cli-platform-android@21.0.0 \
+     "@react-native/community-cli-plugin@$(node -p "require('react-native/package.json').version")"
+   ```
 
-```sh
-npx react-native spm --deintegrate
-```
+2. If your app still uses CocoaPods, which the React Native template does by default, convert it once from the application root, and then delete `ios/Podfile`, `ios/Podfile.lock`, and `ios/Pods/`:
 
-After a fresh clone and in CI, restore the generated SwiftPM integration before building:
+   ```sh
+   npx react-native spm add --deintegrate
+   ```
 
-```sh
-npx react-native spm
-```
+3. After a fresh clone and in CI, restore the generated SwiftPM integration before you build:
 
-SwiftPM commands and generated layouts may change in future React Native releases, so do not use this integration in production yet. The SDK supplies its native `PowerAuth2` dependency automatically; do not add the package manually.
+   ```sh
+   npx react-native spm
+   ```
+
+Every React Native library with native iOS code in your app must support SwiftPM. See [Migrating React Native from CocoaPods to Swift Package Manager](React-Native-SPM-Migration.md) for details and troubleshooting.
+
+The SDK supplies its native `PowerAuth2` dependency automatically; do not add the package manually. React Native marks its SwiftPM integration as experimental, so its commands and generated layouts may change in future React Native releases.
 
 #### 3. Import PowerAuth in your js/ts files
 
@@ -55,7 +62,7 @@ import { PowerAuth, PowerAuthAuthentication, PowerAuthError } from 'react-native
 The library is available for the following __Apache Cordova (>=12.0.0)__ platforms:
 
 - __Android 7.0 (API 24)__ and newer (cordova-android version >=12.0.0)
-- __iOS 15.0__ and newer (cordova-ios version >=7.0.0)
+- __iOS 15.0__ and newer (cordova-ios version >=8.0.0)
 
 ### How To Install
 
@@ -64,16 +71,14 @@ The library is available for the following __Apache Cordova (>=12.0.0)__ platfor
 cordova plugin add cordova-powerauth-mobile-sdk
 ```
 
-#### 2. Install pods for iOS (if needed)
-
-With cordova-ios 8 or later, the plugin resolves `PowerAuth2` with Swift Package Manager, but Cordova still requires CocoaPods 1.16.0 or later to be installed. With cordova-ios 7, the plugin uses CocoaPods. To make integration working with iOS, you might need to install Pods:
+On iOS, the plugin integrates with Swift Package Manager and resolves its native `PowerAuth2` dependency automatically. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager. cordova-ios 7, which integrates plugins with CocoaPods, is not supported. If your app uses it, update the iOS platform before you add the plugin:
 
 ```sh
-cd platforms/ios
-pod install
+cordova platform remove ios
+cordova platform add ios@8
 ```
 
-#### 3. Start using PowerAuth classes
+#### 2. Start using PowerAuth classes
 
 ```typescript
 const powerAuth = new PowerAuth("my-test-instance");

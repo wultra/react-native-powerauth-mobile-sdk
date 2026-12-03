@@ -21,16 +21,6 @@ configure_rn_compiler_cache() {
     compiler_path="$(xcrun --find "${compiler}")"
     {
       echo '#!/usr/bin/env bash'
-      # RNCConfig imports GeneratedDotEnv.m, which embeds the test credentials.
-      # Compile it normally so those objects never enter the uploaded cache.
-      echo 'for argument in "$@"; do'
-      # Expanded by the generated wrapper, not by this setup script.
-      # shellcheck disable=SC2016
-      echo '  case "$argument" in'
-      echo '    */react-native-config/*|*/react-native-config.build/*|*GeneratedDotEnv*|*GeneratedInfoPlistDotEnv*)'
-      printf '      exec %q "$@" ;;\n' "${compiler_path}"
-      echo '  esac'
-      echo 'done'
       printf 'export CCACHE_DIR=%q\n' "${cache_dir}"
       printf 'export CCACHE_BASEDIR=%q\n' "${CCACHE_BASEDIR:-${PWD}}"
       printf 'export CCACHE_MAXSIZE=%q\n' "${CCACHE_MAXSIZE:-1G}"

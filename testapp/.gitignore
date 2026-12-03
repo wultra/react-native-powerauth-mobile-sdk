@@ -64,3 +64,9 @@ yarn-error.log
 
 # Config
 .env
+
+# Generated from .env by metro.config.js
+/src/generated/
+
+# Kotlin compiler session data
+/android/.kotlin/
