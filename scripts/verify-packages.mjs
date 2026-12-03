@@ -177,6 +177,11 @@ function verifyCordova(packageDir, expectedPackage) {
   requireFile(packageDir, "Package.swift")
   const pluginXml = fs.readFileSync(requireFile(packageDir, "plugin.xml"), "utf8")
   assert(!pluginXml.includes("PLACEHOLDER"), "Cordova plugin contains an unresolved placeholder")
+  assert(
+    pluginXml.includes('<engine name="cordova-ios" version=">=8.0.0" />'),
+    "Cordova plugin must require cordova-ios 8 or later",
+  )
+  assert(!pluginXml.includes("<podspec"), "Cordova plugin must not declare CocoaPods dependencies")
   const pluginTag = pluginXml.match(/<plugin\b[^>]*>/)?.[0] ?? ""
   assert(pluginTag.includes(`id="${packageJson.name}"`), "Cordova plugin id differs from package name")
   assert(pluginTag.includes(`version="${packageJson.version}"`), "Cordova plugin version differs")

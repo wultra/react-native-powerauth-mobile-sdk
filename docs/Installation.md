@@ -62,7 +62,7 @@ import { PowerAuth, PowerAuthAuthentication, PowerAuthError } from 'react-native
 The library is available for the following __Apache Cordova (>=12.0.0)__ platforms:
 
 - __Android 7.0 (API 24)__ and newer (cordova-android version >=12.0.0)
-- __iOS 15.0__ and newer (cordova-ios version >=7.0.0)
+- __iOS 15.0__ and newer (cordova-ios version >=8.0.0)
 
 ### How To Install
 
@@ -71,16 +71,14 @@ The library is available for the following __Apache Cordova (>=12.0.0)__ platfor
 cordova plugin add cordova-powerauth-mobile-sdk
 ```
 
-#### 2. Install pods for iOS (if needed)
-
-With cordova-ios 8 or later, the plugin resolves `PowerAuth2` with Swift Package Manager, but Cordova still requires CocoaPods 1.16.0 or later to be installed. With cordova-ios 7, the plugin uses CocoaPods. To make integration working with iOS, you might need to install Pods:
+On iOS, the plugin integrates with Swift Package Manager and resolves its native `PowerAuth2` dependency automatically, so CocoaPods is not needed. cordova-ios 7 is not supported. If your app uses it, update the iOS platform before you add the plugin:
 
 ```sh
-cd platforms/ios
-pod install
+cordova platform remove ios
+cordova platform add ios@8
 ```
 
-#### 3. Start using PowerAuth classes
+#### 2. Start using PowerAuth classes
 
 ```typescript
 const powerAuth = new PowerAuth("my-test-instance");
