@@ -1,6 +1,6 @@
 # Migrating React Native from CocoaPods to Swift Package Manager
 
-The React Native SDK integrates with iOS through Swift Package Manager (SwiftPM) only. CocoaPods trunk became read-only on December 2, 2026, so new native releases can no longer be published there. If your React Native app installs the SDK with CocoaPods, migrate it to SwiftPM before you update the SDK.
+The React Native SDK integrates with iOS through Swift Package Manager (SwiftPM) only. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager. If your React Native app installs the SDK with CocoaPods, migrate it to SwiftPM before you update the SDK.
 
 <!-- begin box info -->
 This guide applies to React Native only. The Cordova plugin requires cordova-ios 8 or later, which integrates it with SwiftPM without extra steps.

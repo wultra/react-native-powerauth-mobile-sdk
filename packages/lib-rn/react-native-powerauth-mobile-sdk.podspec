@@ -6,6 +6,7 @@
 error = defined?(Pod::Informative) ? Pod::Informative : RuntimeError
 raise error, <<~MESSAGE
   react-native-powerauth-mobile-sdk no longer supports CocoaPods.
-  Integrate React Native with Swift Package Manager instead (React Native 0.88 or later):
+  CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
+  React Native integrates with Swift Package Manager in version 0.88 or later. See the migration guide:
   https://github.com/wultra/react-native-powerauth-mobile-sdk/blob/develop/docs/React-Native-SPM-Migration.md
 MESSAGE

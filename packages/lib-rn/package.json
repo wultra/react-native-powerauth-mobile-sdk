@@ -26,7 +26,6 @@
     "android/src/main/java/com/wultra/android/powerauth/reactnative/*.*",
     "android/build.gradle",
     "lib/**/*",
-    "ios/PowerAuth.xcodeproj/project.pbxproj",
     "ios/PowerAuth/*.m",
     "ios/PowerAuth/*.c",
     "ios/PowerAuth/*.h",

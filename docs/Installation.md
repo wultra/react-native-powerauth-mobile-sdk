@@ -21,7 +21,7 @@ npm i react-native-powerauth-mobile-sdk --save
 
 #### 2. Configure iOS with Swift Package Manager
 
-On iOS, the SDK integrates with Swift Package Manager (SwiftPM) only. CocoaPods is not supported, and `pod install` fails with a pointer to the migration guide.
+On iOS, the SDK integrates with Swift Package Manager (SwiftPM) only. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager. `pod install` fails with a pointer to the migration guide.
 
 1. Use React Native Community CLI 21 or later, so that `react-native run-ios` finds the Xcode project without a `Podfile`. Keep the Community CLI packages at the same version, and match `@react-native/community-cli-plugin` to your React Native version:
 
@@ -71,7 +71,7 @@ The library is available for the following __Apache Cordova (>=12.0.0)__ platfor
 cordova plugin add cordova-powerauth-mobile-sdk
 ```
 
-On iOS, the plugin integrates with Swift Package Manager and resolves its native `PowerAuth2` dependency automatically, so CocoaPods is not needed. cordova-ios 7 is not supported. If your app uses it, update the iOS platform before you add the plugin:
+On iOS, the plugin integrates with Swift Package Manager and resolves its native `PowerAuth2` dependency automatically. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager. cordova-ios 7, which integrates plugins with CocoaPods, is not supported. If your app uses it, update the iOS platform before you add the plugin:
 
 ```sh
 cordova platform remove ios
