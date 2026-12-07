@@ -7,7 +7,7 @@
 
 ### Supported Platforms
 
-The library is available for the following __React Native (0.87+)__ platforms:
+The library is available for the following __React Native (0.88+)__ platforms:
 
 - __Android 7.0 (API 24)__ and newer
 - __iOS 15.1__ and newer
@@ -28,7 +28,7 @@ cd ios
 pod install
 ```
 
-React Native 0.87 also provides experimental, opt-in Swift Package Manager support. To try it instead of CocoaPods, run this once from the application root:
+React Native 0.88 also provides experimental, opt-in Swift Package Manager support. To try it instead of CocoaPods, run this once from the application root:
 
 ```sh
 npx react-native spm --deintegrate
