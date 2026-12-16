@@ -18,6 +18,8 @@
 		D6BD17EA9023C9F39246B71F /* Autolinked in Frameworks */ = {isa = PBXBuildFile; productRef = 3AFDEFB917B01458307FDE0A /* Autolinked */;};
 		3F1E298E4A2D7CA403A328B5 /* ReactCodegen in Frameworks */ = {isa = PBXBuildFile; productRef = 947DD5EF3BE079FB7F5AFF87 /* ReactCodegen */;};
 		50A8621D202A6CFB97E2C1B5 /* ReactAppDependencyProvider in Frameworks */ = {isa = PBXBuildFile; productRef = F3857EDDA38AFC0011322D6D /* ReactAppDependencyProvider */;};
+		BE49ADAF564941E389027501 /* RNCConfig.m in Sources */ = {isa = PBXBuildFile; fileRef = BE49ADAF564941E389027500 /* RNCConfig.m */; };
+		BE49ADAF564941E389027503 /* RNCConfigModule.m in Sources */ = {isa = PBXBuildFile; fileRef = BE49ADAF564941E389027502 /* RNCConfigModule.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +38,8 @@
 			path = ReactNativeSPM/ReactNativeSPM.xcconfig;
 			sourceTree = SOURCE_ROOT;
 		};
+		BE49ADAF564941E389027500 /* RNCConfig.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = RNCConfig.m; path = "../node_modules/react-native-config/ios/ReactNativeConfig/RNCConfig.m"; sourceTree = SOURCE_ROOT; };
+		BE49ADAF564941E389027502 /* RNCConfigModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = RNCConfigModule.m; path = "../node_modules/react-native-config/ios/ReactNativeConfig/RNCConfigModule.m"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -61,6 +65,8 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				761780EE2CA45674006654EE /* SceneDelegate.swift */,
+				BE49ADAF564941E389027500 /* RNCConfig.m */,
+				BE49ADAF564941E389027502 /* RNCConfigModule.m */,
 				149CB9922D84DB85002A3688 /* testapp.entitlements */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
@@ -121,6 +127,7 @@
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "testapp" */;
 			buildPhases = (
 				658A88AFBFD620F8BC6F91BA /* Sync SPM Autolinking */,
+				BE49ADAF564941E389027504 /* Generate react-native-config */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				B174F870C259554596A4373B /* Embed React Native Flavored Frameworks */,
@@ -246,6 +253,19 @@
 			shellPath = /bin/bash;
 			shellScript = "SCRIPT=\"$SRCROOT/ReactNativeSPM/Scripts/embed-flavored-frameworks.sh\"\nif [ ! -f \"$SCRIPT\" ]; then\n  echo \"error: $SCRIPT is missing. Run 'npx react-native spm update' to generate it.\"\n  exit 1\nfi\nexec /bin/bash \"$SCRIPT\"";
 		};
+		BE49ADAF564941E389027504 /* Generate react-native-config */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Generate react-native-config";
+			outputPaths = (
+				"$(SRCROOT)/../node_modules/react-native-config/ios/ReactNativeConfig/GeneratedDotEnv.m",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nCONFIG_DIR=\"$SRCROOT/../node_modules/react-native-config/ios/ReactNativeConfig\"\n# The generator prints the parsed credentials to stdout.\n\"$CONFIG_DIR/BuildDotenvConfig.rb\" \"$SRCROOT/..\" \"$CONFIG_DIR\" >/dev/null\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -253,6 +273,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BE49ADAF564941E389027501 /* RNCConfig.m in Sources */,
+				BE49ADAF564941E389027503 /* RNCConfigModule.m in Sources */,
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				761780EF2CA45674006654EE /* SceneDelegate.swift in Sources */,
 			);
