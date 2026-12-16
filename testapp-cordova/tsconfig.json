@@ -6,8 +6,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "rootDirs": ["src", "../testapp/src"],
     "paths": {
-      "react-native-powerauth-mobile-sdk": ["../packages/lib-rn"],
-      "react-native-config": ["../testapp/node_modules/react-native-config"]
+      "react-native-powerauth-mobile-sdk": ["../packages/lib-rn"]
     },
     "strict": true,
     "skipLibCheck": true,

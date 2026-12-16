@@ -19,7 +19,7 @@ import { PowerAuth, PowerAuthActivation, PowerAuthAuthentication,
     PowerAuthError, PowerAuthErrorCode,
     PowerAuthKeychainConfiguration, PowerAuthSharingConfiguration, PowerAuthUserInfo
 } from "react-native-powerauth-mobile-sdk"
-import { Config as EnvConfig } from "react-native-config"
+import { Config as EnvConfig } from "./Config"
 import { Buffer } from "buffer"
 import { Platform } from "react-native"
 

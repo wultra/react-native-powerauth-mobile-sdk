@@ -1,7 +1,7 @@
 // Copyright 2026 Wultra s.r.o. Licensed under the Apache License, Version 2.0.
 import React, { useState } from 'react';
 import { Button, StyleSheet, Text, View } from 'react-native';
-import Config from 'react-native-config';
+import Config from './Config';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import AutomatedTests from './AutomatedTests';
 import { ManualTesting } from './manual/ManualTesting';

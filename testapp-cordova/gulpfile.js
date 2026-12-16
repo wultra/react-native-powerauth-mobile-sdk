@@ -50,15 +50,15 @@ const copyTestFiles = () =>
         .src([`${rnTestAppDir}/src/IntegrationUtils.ts`, `${rnTestAppDir}/src/TestExecutor.ts`, `${rnTestAppDir}/src/manual/actions.ts`, `${rnTestAppDir}/src/manual/configuration.ts`, `${rnTestAppDir}/src/manual/serverConfiguration.ts`, `${rnTestAppDir}/_tests/**/**.ts`], { base: rnTestAppDir })
         .pipe(replace(/import\s+(?:type\s+)?\{[^}]+\}\s+from\s*['"]react-native-powerauth-mobile-sdk['"];?/g, ''))
         .pipe(replace(/import \{ Platform \} from ["']react-native["'];?/g, platformClass))
-        .pipe(replace('import { Config as EnvConfig } from "react-native-config"', envConfigStr))
-        .pipe(replace("import Config from 'react-native-config';", `const Config = ${JSON.stringify(envConfig)};`))
+        .pipe(replace('import { Config as EnvConfig } from "./Config"', envConfigStr))
+        .pipe(replace("import Config from '../Config';", `const Config = ${JSON.stringify(envConfig)};`))
         .pipe(gulp.dest(tempDir));
 
 const copyAppFiles = () =>
     gulp
         .src(["src/**/*.ts", "src/**/*.tsx"], { base: "." })
         .pipe(replace(/import\s+(?:type\s+)?\{[^}]+\}\s+from\s*['"]react-native-powerauth-mobile-sdk['"];?/g, ''))
-        .pipe(replace("import Config from 'react-native-config';", `const Config = ${JSON.stringify(envConfig)};`))
+        .pipe(replace("import Config from './Config';", `const Config = ${JSON.stringify(envConfig)};`))
         .pipe(gulp.dest(tempDir));
 
 const compile = () => 

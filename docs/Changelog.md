@@ -3,6 +3,7 @@
 ## TBA
 
 - Updated the minimum supported React Native version to 0.88 and React to 19.3. ([#583](https://github.com/wultra/react-native-powerauth-mobile-sdk/pull/583))
+- Fixed experimental Swift Package Manager autolinking with React Native 0.88 by declaring the package's SwiftPM name.
 
 ## 5.0.0 (11/2026)
 

@@ -40,6 +40,8 @@ After a fresh clone and in CI, restore the generated SwiftPM integration before 
 npx react-native spm
 ```
 
+To delete the `Podfile` after the migration, use React Native Community CLI 21 or later, so that `react-native run-ios` can still find the Xcode project.
+
 SwiftPM commands and generated layouts may change in future React Native releases, so do not use this integration in production yet. The SDK supplies its native `PowerAuth2` dependency automatically; do not add the package manually.
 
 #### 3. Import PowerAuth in your js/ts files

@@ -1,6 +1,22 @@
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
+const fs = require('fs');
 const path = require('path');
+const dotenv = require('dotenv');
 const layout = require('../scripts/build-layout.cjs');
+
+// Expose testapp/.env to JavaScript through src/Config.ts. Metro loads this file for
+// every bundle, including the release bundles built by Xcode and Gradle.
+function writeEnvModule() {
+  const envPath = path.join(__dirname, '.env');
+  const env = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
+  const outPath = path.join(__dirname, 'src', 'generated', 'env.json');
+  const content = JSON.stringify(env, null, 2) + '\n';
+  if (!fs.existsSync(outPath) || fs.readFileSync(outPath, 'utf8') !== content) {
+    fs.mkdirSync(path.dirname(outPath), {recursive: true});
+    fs.writeFileSync(outPath, content);
+  }
+}
+writeEnvModule();
 
 // Metro 0.83+ enforces package "exports" in `metro-config`, which means our hack import failed. We're filtering manually now.
 function escapeForMetroExclusionList(pattern) {
