@@ -21,33 +21,11 @@ npm i react-native-powerauth-mobile-sdk --save
 
 #### 2. Configure iOS with Swift Package Manager
 
-On iOS, the SDK integrates with Swift Package Manager (SwiftPM) only. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager. `pod install` fails with a pointer to the migration guide.
+New React Native 0.89 apps created on macOS with the default Community CLI settings use Swift Package Manager. Run `npx react-native run-ios` to build the app. React Native autolinks the SDK and resolves its native `PowerAuth2` dependency.
 
-1. Use React Native Community CLI 21 or later, so that `react-native run-ios` finds the Xcode project without a `Podfile`. Keep the Community CLI packages at the same version, and match `@react-native/community-cli-plugin` to your React Native version:
+After a fresh clone, after upgrading React Native, and in CI, run `npx react-native spm update` from the application root before building to download the React Native frameworks.
 
-   ```sh
-   npm install --save-dev --save-exact \
-     @react-native-community/cli@21.0.0 \
-     @react-native-community/cli-platform-ios@21.0.0 \
-     @react-native-community/cli-platform-android@21.0.0 \
-     "@react-native/community-cli-plugin@$(node -p "require('react-native/package.json').version")"
-   ```
-
-2. If your app still uses CocoaPods, which the React Native template does by default, convert it once from the application root, and then delete `ios/Podfile`, `ios/Podfile.lock`, and `ios/Pods/`:
-
-   ```sh
-   npx react-native spm add --deintegrate
-   ```
-
-3. After a fresh clone and in CI, restore the generated SwiftPM integration before you build:
-
-   ```sh
-   npx react-native spm
-   ```
-
-Every React Native library with native iOS code in your app must support SwiftPM. See [Migrating React Native from CocoaPods to Swift Package Manager](React-Native-SPM-Migration.md) for details and troubleshooting.
-
-The SDK supplies its native `PowerAuth2` dependency automatically; do not add the package manually. React Native marks its SwiftPM integration as experimental, so its commands and generated layouts may change in future React Native releases.
+If your app uses CocoaPods, follow the [Swift Package Manager migration guide](React-Native-SPM-Migration.md) before updating the SDK. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
 
 #### 3. Import PowerAuth in your js/ts files
 

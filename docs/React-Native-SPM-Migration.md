@@ -1,84 +1,34 @@
 # Migrating React Native from CocoaPods to Swift Package Manager
 
-The React Native SDK integrates with iOS through Swift Package Manager (SwiftPM) only. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager. If your React Native app installs the SDK with CocoaPods, migrate it to SwiftPM before you update the SDK.
+New React Native 0.89 apps created on macOS with the default Community CLI settings already use Swift Package Manager (SwiftPM). If your app uses SwiftPM, follow [Installation](Installation.md) and skip the conversion below.
 
-<!-- begin box info -->
-This guide applies to React Native only. The Cordova plugin requires cordova-ios 8 or later, which integrates it with SwiftPM without extra steps.
-<!-- end -->
+Upgrading React Native alone does not convert an existing CocoaPods project. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
 
-## Requirements
+## Convert an existing app
 
-- React Native 0.88 or later.
-- React Native Community CLI 21 or later.
-- Swift Package Manager support in every React Native library with native iOS code in your app.
+1. Use React Native 0.88 or later and Community CLI 21 or later. The 0.89 template includes both the CLI and the matching `@react-native/community-cli-plugin`. If you maintain an older project, align these dependencies with your React Native version.
+2. Check that every native iOS dependency supports SwiftPM. Migrate any pods you added manually before removing CocoaPods. Install the updated PowerAuth SDK without running `pod install`.
+3. Keep CocoaPods available for this last step. From the app root, run the following command. If you use Bundler, prefix it with `bundle exec`.
 
-## Migration Steps
+   ```sh
+   npx react-native spm add --deintegrate
+   ```
 
-### 1. Update the Community CLI
+   The command runs `pod deintegrate` and adds Swift packages to the Xcode project. React Native 0.89 leaves the Podfile and workspace on disk. Remove `ios/Podfile`, `ios/Podfile.lock`, `ios/Pods/` and the old `.xcworkspace` if they served only CocoaPods. Open the `.xcodeproj` directly.
+4. Commit the updated Xcode project, including `.spm-injected.json` and the shared scheme, along with `ios/ReactNativeSPM/` and the generated ignore rules. Run `npx react-native run-ios` to check the app.
 
-Install the SwiftPM-aware Community CLI, so that `react-native run-ios` finds the Xcode project after you remove the `Podfile`. Keep the Community CLI packages at the same version, and match `@react-native/community-cli-plugin` to your installed React Native version:
+## Fresh clones, React Native upgrades and CI
 
-```sh
-npm install --save-dev --save-exact \
-  @react-native-community/cli@21.0.0 \
-  @react-native-community/cli-platform-ios@21.0.0 \
-  @react-native-community/cli-platform-android@21.0.0 \
-  "@react-native/community-cli-plugin@$(node -p "require('react-native/package.json').version")"
-```
-
-Omit the Android package for an iOS-only app. Use your package manager's equivalent command if needed.
-
-### 2. Update the SDK
-
-Update `react-native-powerauth-mobile-sdk` to the first version that requires SwiftPM (see the [Changelog](Changelog.md)). Do not run `pod install` afterwards.
-
-### 3. Convert the Xcode project
-
-Keep CocoaPods installed for this step, and run from the application root:
+After installing JavaScript dependencies, run the following command from the app root before building. In CI it replaces `pod install` and any Ruby setup used only for CocoaPods.
 
 ```sh
-npx react-native spm add --deintegrate
+npx react-native spm update
 ```
 
-The command runs `pod deintegrate`, removes the React Native integration from the `Podfile`, and adds React Native and the autolinked libraries to your Xcode project as Swift packages. If your project uses Bundler, prefix the command with `bundle exec`.
-
-If the command reports that a library has no `Package.swift`, that library does not support SwiftPM yet. Update it to a version that does, generate one with `npx react-native spm scaffold` and persist it with a patch, or replace the library.
-
-### 4. Remove the CocoaPods files
-
-Delete `ios/Podfile`, `ios/Podfile.lock`, and `ios/Pods/`. Delete the `.xcworkspace` too if CocoaPods was its only purpose, and from then on open and build `ios/<YourApp>.xcodeproj`. Commit the updated Xcode project, the generated `ios/ReactNativeSPM/` folder, and the `.gitignore` entries that `react-native spm` adds.
-
-### 5. Restore the integration after a clone and in CI
-
-The Swift packages refer to generated files that are not committed. After a fresh clone, after you update React Native, and in CI, run this before you build:
-
-```sh
-npx react-native spm
-```
-
-In CI, replace `pod install` and any Ruby or Bundler setup that only served CocoaPods with this command. To speed up CI, you can cache `~/Library/Caches/ReactNative/spm-artifacts`, where React Native keeps its prebuilt frameworks.
-
-## Notes
-
-- The SDK resolves its native `PowerAuth2` dependency through SwiftPM automatically. Do not add the PowerAuth or React Native packages to Xcode manually.
-- The SDK package still contains `react-native-powerauth-mobile-sdk.podspec`, because the Community CLI detects a library's iOS code through its podspec, including for SwiftPM apps. Do not remove it.
-- React Native marks its SwiftPM integration as experimental, so its commands and generated layouts may change in future React Native releases.
+This downloads the React Native frameworks and regenerates the local packages. Ordinary builds sync native modules automatically. PowerAuth resolves its native `PowerAuth2` dependency through SwiftPM.
 
 ## Troubleshooting
 
-### `pod install` fails with "react-native-powerauth-mobile-sdk no longer supports CocoaPods"
-
-Your app still integrates React Native with CocoaPods. Follow the [migration steps](#migration-steps).
-
-### `react-native run-ios` cannot find the iOS project
-
-Update the Community CLI to version 21 or later (see [step 1](#1-update-the-community-cli)).
-
-### Xcode cannot resolve package dependencies
-
-Run `npx react-native spm` from the application root to regenerate the SwiftPM integration, then build again.
-
-## Read Next
-
-- [Installation](Installation.md)
-- [Migration Instructions](Migration-Instructions.md)
+- If the CLI cannot find the iOS project, check that Community CLI 21 or later is installed and that an obsolete CocoaPods workspace is not taking precedence.
+- If a dependency has no `Package.swift`, update it to a SwiftPM-compatible version or replace it.
+- If `pod install` reports that PowerAuth no longer supports CocoaPods, remove that step from your build. Keep the SDK’s podspec in the npm package. The Community CLI uses it to discover the iOS module even with SwiftPM.
