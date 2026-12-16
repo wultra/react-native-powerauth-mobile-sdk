@@ -16,9 +16,9 @@ yarn runReactIos
 yarn runReactAndroid
 ```
 
-Metro picks up changes to `.env`. Reload the app to restart it with the new settings.
+Restart Metro after changing `.env`.
 
-After upgrading React Native, run `yarn workspace testapp spm` to refresh the iOS frameworks. The first iOS run on a fresh checkout downloads them automatically. If switching from the CocoaPods testapp, move the old `testapp/ios/testapp.xcworkspace` and `testapp/ios/build/generated` directories aside first. The CLI can otherwise select the old workspace or reuse stale headers.
+When switching from CocoaPods, move any leftover `testapp/ios/testapp.xcworkspace` and `testapp/ios/build/generated` aside before the first iOS build.
 
 ## Tests
 

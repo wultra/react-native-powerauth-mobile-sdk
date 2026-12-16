@@ -4,18 +4,10 @@ const path = require('path');
 const dotenv = require('dotenv');
 const layout = require('../scripts/build-layout.cjs');
 
-// Keep the module up to date across rebuilds that reuse a running Metro server.
+// Bundle the test settings without a native configuration module.
 const envPath = path.join(__dirname, '.env');
-const configPath = path.join(__dirname, 'src', 'Config.json');
-function writeConfig() {
-  const env = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
-  const content = JSON.stringify(env) + '\n';
-  if (!fs.existsSync(configPath) || fs.readFileSync(configPath, 'utf8') !== content) {
-    fs.writeFileSync(configPath, content);
-  }
-}
-writeConfig();
-fs.watchFile(envPath, {persistent: false, interval: 500}, writeConfig);
+const env = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
+fs.writeFileSync(path.join(__dirname, '.env.json'), JSON.stringify(env), {mode: 0o600});
 
 // Metro 0.83+ enforces package "exports" in `metro-config`, which means our hack import failed. We're filtering manually now.
 function escapeForMetroExclusionList(pattern) {

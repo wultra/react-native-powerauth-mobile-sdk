@@ -30,5 +30,6 @@ This downloads the React Native frameworks and regenerates the local packages. O
 ## Troubleshooting
 
 - If the CLI cannot find the iOS project, check that Community CLI 21 or later is installed and that an obsolete CocoaPods workspace is not taking precedence.
+- If Xcode reports duplicate or outdated codegen headers after migration, move `ios/build/generated` aside and run `npx react-native spm update` again.
 - If a dependency has no `Package.swift`, update it to a SwiftPM-compatible version or replace it.
 - If `pod install` reports that PowerAuth no longer supports CocoaPods, remove that step from your build. Keep the SDK’s podspec in the npm package. The Community CLI uses it to discover the iOS module even with SwiftPM.

@@ -7,7 +7,7 @@
     "android": "yarn prepare:powerauth && react-native run-android",
     "android:prepared": "react-native run-android",
     "ios": "yarn prepare:powerauth && yarn ios:prepared",
-    "ios:prepared": "(test -f ios/build/xcframeworks/Package.swift || react-native spm update) && react-native run-ios",
+    "ios:prepared": "react-native spm update && react-native run-ios",
     "start": "yarn prepare:powerauth && react-native start",
     "start:prepared": "react-native start",
     "spm": "yarn prepare:powerauth && react-native spm update",
