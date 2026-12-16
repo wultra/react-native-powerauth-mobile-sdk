@@ -1,9 +1,6 @@
 // Copyright 2026 Wultra s.r.o. Licensed under the Apache License, Version 2.0.
 
-// Values from testapp/.env. metro.config.js generates this file whenever Metro
-// loads its configuration, including for the release bundles built by Xcode and Gradle.
-import env from './generated/env.json';
-
+// Both test hosts generate Config.json from testapp/.env.
 export interface EnvConfig {
   POWERAUTH_CLOUD_URL?: string;
   POWERAUTH_CLOUD_USERNAME?: string;
@@ -19,5 +16,5 @@ export interface EnvConfig {
   [key: string]: string | undefined;
 }
 
-export const Config: EnvConfig = env;
+declare const Config: EnvConfig;
 export default Config;

@@ -40,25 +40,22 @@ class Platform {
 }
 `
 
-// parse environment configuration
-const envConfig = dotenv.parse(fs.readFileSync(`${rnTestAppDir}/.env`))
-console.log("Reading shared testapp environment.")
-const envConfigStr = `const EnvConfig = ${JSON.stringify(envConfig)};`
+const writeConfig = async () => {
+    const env = dotenv.parse(fs.readFileSync(`${rnTestAppDir}/.env`));
+    await fs.promises.writeFile(`${tempDir}/src/Config.json`, JSON.stringify(env));
+}
 
 const copyTestFiles = () =>
     gulp
         .src([`${rnTestAppDir}/src/IntegrationUtils.ts`, `${rnTestAppDir}/src/TestExecutor.ts`, `${rnTestAppDir}/src/manual/actions.ts`, `${rnTestAppDir}/src/manual/configuration.ts`, `${rnTestAppDir}/src/manual/serverConfiguration.ts`, `${rnTestAppDir}/_tests/**/**.ts`], { base: rnTestAppDir })
         .pipe(replace(/import\s+(?:type\s+)?\{[^}]+\}\s+from\s*['"]react-native-powerauth-mobile-sdk['"];?/g, ''))
         .pipe(replace(/import \{ Platform \} from ["']react-native["'];?/g, platformClass))
-        .pipe(replace('import { Config as EnvConfig } from "./Config"', envConfigStr))
-        .pipe(replace("import Config from '../Config';", `const Config = ${JSON.stringify(envConfig)};`))
         .pipe(gulp.dest(tempDir));
 
 const copyAppFiles = () =>
     gulp
         .src(["src/**/*.ts", "src/**/*.tsx"], { base: "." })
         .pipe(replace(/import\s+(?:type\s+)?\{[^}]+\}\s+from\s*['"]react-native-powerauth-mobile-sdk['"];?/g, ''))
-        .pipe(replace("import Config from './Config';", `const Config = ${JSON.stringify(envConfig)};`))
         .pipe(gulp.dest(tempDir));
 
 const compile = () => 
@@ -127,7 +124,7 @@ const patchIOSPlists = () => {
 }
 
 
-gulp.task("bundle", gulp.series(cleanTemp, copyTestFiles, copyAppFiles, compile, cleanTemp));
+gulp.task("bundle", gulp.series(cleanTemp, copyTestFiles, copyAppFiles, writeConfig, compile, cleanTemp));
 
 gulp.task("default", gulp.series(
     "bundle",

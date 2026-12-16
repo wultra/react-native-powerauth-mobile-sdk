@@ -321,14 +321,6 @@ abort_with_logs() {
   exit 1
 }
 
-install_rn_spm() {
-  echo "[e2e] Setting up RN iOS Swift Package Manager integration..."
-  (
-    cd testapp
-    yarn react-native spm --yes
-  )
-}
-
 # shellcheck source=scripts/ci/ios-compiler-cache.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../ci/ios-compiler-cache.sh"
 
@@ -483,8 +475,7 @@ fi
 run_count=0
 
 if [ "${MODE}" = "rn" ] || [ "${MODE}" = "full" ]; then
-  yarn workspace testapp prepare:powerauth
-  install_rn_spm
+  yarn workspace testapp spm
 
   yarn workspace testapp start:prepared &
   METRO_PID=$!

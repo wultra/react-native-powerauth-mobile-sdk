@@ -2,11 +2,11 @@ ext {
   //
   // Defaults for the standalone build
   
-  PowerAuthSdkRN_kotlinVersion = "2.2.0"
+  PowerAuthSdkRN_kotlinVersion = "2.3.21"
   PowerAuthSdkRN_minSdkVersion = 24
   PowerAuthSdkRN_compileSdkVersion = 37
-  PowerAuthSdkRN_ndkVersion = "27.1.12297006"
-  PowerAuthSdkRN_reactNativeVersion = "0.88.1"
+  PowerAuthSdkRN_ndkVersion = "28.2.13676358"
+  PowerAuthSdkRN_reactNativeVersion = "0.89.1"
 }
 
 apply plugin: "com.android.library"

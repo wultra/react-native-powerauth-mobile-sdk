@@ -4,19 +4,18 @@ const path = require('path');
 const dotenv = require('dotenv');
 const layout = require('../scripts/build-layout.cjs');
 
-// Expose testapp/.env to JavaScript through src/Config.ts. Metro loads this file for
-// every bundle, including the release bundles built by Xcode and Gradle.
-function writeEnvModule() {
-  const envPath = path.join(__dirname, '.env');
+// Keep the module up to date across rebuilds that reuse a running Metro server.
+const envPath = path.join(__dirname, '.env');
+const configPath = path.join(__dirname, 'src', 'Config.json');
+function writeConfig() {
   const env = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
-  const outPath = path.join(__dirname, 'src', 'generated', 'env.json');
-  const content = JSON.stringify(env, null, 2) + '\n';
-  if (!fs.existsSync(outPath) || fs.readFileSync(outPath, 'utf8') !== content) {
-    fs.mkdirSync(path.dirname(outPath), {recursive: true});
-    fs.writeFileSync(outPath, content);
+  const content = JSON.stringify(env) + '\n';
+  if (!fs.existsSync(configPath) || fs.readFileSync(configPath, 'utf8') !== content) {
+    fs.writeFileSync(configPath, content);
   }
 }
-writeEnvModule();
+writeConfig();
+fs.watchFile(envPath, {persistent: false, interval: 500}, writeConfig);
 
 // Metro 0.83+ enforces package "exports" in `metro-config`, which means our hack import failed. We're filtering manually now.
 function escapeForMetroExclusionList(pattern) {
