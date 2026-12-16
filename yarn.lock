@@ -8618,6 +8618,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-config@npm:1.5.5":
+  version: 1.5.5
+  resolution: "react-native-config@npm:1.5.5"
+  peerDependencies:
+    react-native-windows: ">=0.61"
+  peerDependenciesMeta:
+    react-native-windows:
+      optional: true
+  checksum: 10c0/8fa0b1202b9a7daee4c41ef95baa7adc70fdcaeb4d604dace9ff0c47963d96879b66720cc4e77557a99dacd71453ac99c4607bc2a24ea37e274c4d6d39dab18e
+  languageName: node
+  linkType: hard
+
 "react-native-powerauth-mobile-sdk@workspace:*, react-native-powerauth-mobile-sdk@workspace:packages/lib-rn":
   version: 0.0.0-use.local
   resolution: "react-native-powerauth-mobile-sdk@workspace:packages/lib-rn"
@@ -8634,13 +8646,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"react-native-safe-area-context@npm:^5.11.1":
-  version: 5.11.1
-  resolution: "react-native-safe-area-context@npm:5.11.1"
+"react-native-safe-area-context@npm:^5.9.1":
+  version: 5.9.1
+  resolution: "react-native-safe-area-context@npm:5.9.1"
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10c0/f44fc57567ab47ac257aa1344ffca4aa001ba91db9542209bb36447eaa9694df6da41cd2b389786272cfa90dbb2a6aa83a969c5e3175e77e4125f3cadce90ec2
+  checksum: 10c0/ffe37c7d6ebd412673cb3042b370b2d2551b3ba32d73c51246fbd4f01bb6374ff3ec2511c96a55f62e895758ae645ac372e876fd93c690889cfd27a6daa4e389
   languageName: node
   linkType: hard
 
@@ -9983,15 +9995,15 @@ __metadata:
     "@typescript-eslint/eslint-plugin": "npm:^8.59.2"
     "@typescript-eslint/parser": "npm:^8.59.2"
     buffer: "npm:^6.0.3"
-    dotenv: "npm:^16.4.5"
     eslint: "npm:^8.57.0"
     mobile-test-reporter: "workspace:*"
     mobile-testbed: "workspace:*"
     prettier: "npm:^3.3.3"
     react: "npm:19.3.0"
     react-native: "npm:0.89.1"
+    react-native-config: "npm:1.5.5"
     react-native-powerauth-mobile-sdk: "workspace:*"
-    react-native-safe-area-context: "npm:^5.11.1"
+    react-native-safe-area-context: "npm:^5.9.1"
     react-test-renderer: "npm:19.3.0"
     typescript: "npm:^6.0.3"
   languageName: unknown

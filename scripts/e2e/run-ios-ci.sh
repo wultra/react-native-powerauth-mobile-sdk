@@ -321,6 +321,17 @@ abort_with_logs() {
   exit 1
 }
 
+install_rn_pods() {
+  echo "[e2e] Installing RN iOS CocoaPods..."
+  (
+    cd testapp/ios
+    COCOAPODS_DISABLE_STATS=1 \
+      RCT_USE_RN_DEP=1 \
+      RCT_USE_PREBUILT_RNCORE=1 \
+      bundle exec pod install --repo-update --verbose
+  )
+}
+
 # shellcheck source=scripts/ci/ios-compiler-cache.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../ci/ios-compiler-cache.sh"
 
@@ -475,7 +486,8 @@ fi
 run_count=0
 
 if [ "${MODE}" = "rn" ] || [ "${MODE}" = "full" ]; then
-  yarn workspace testapp spm
+  yarn workspace testapp prepare:powerauth
+  install_rn_pods
 
   yarn workspace testapp start:prepared &
   METRO_PID=$!
@@ -486,7 +498,7 @@ if [ "${MODE}" = "rn" ] || [ "${MODE}" = "full" ]; then
   configure_rn_compiler_cache
   echo "[e2e] Building RN iOS app for a generic $(uname -m) simulator destination..."
   if ! xcodebuild \
-    -project testapp/ios/testapp.xcodeproj \
+    -workspace testapp/ios/testapp.xcworkspace \
     -scheme testapp \
     -configuration Debug \
     -destination "generic/platform=iOS Simulator" \

@@ -1,21 +1,6 @@
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
-const fs = require('fs');
 const path = require('path');
-const dotenv = require('dotenv');
 const layout = require('../scripts/build-layout.cjs');
-
-// Keep the module up to date across rebuilds that reuse a running Metro server.
-const envPath = path.join(__dirname, '.env');
-const configPath = path.join(__dirname, 'src', 'Config.json');
-function writeConfig() {
-  const env = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {};
-  const content = JSON.stringify(env) + '\n';
-  if (!fs.existsSync(configPath) || fs.readFileSync(configPath, 'utf8') !== content) {
-    fs.writeFileSync(configPath, content);
-  }
-}
-writeConfig();
-fs.watchFile(envPath, {persistent: false, interval: 500}, writeConfig);
 
 // Metro 0.83+ enforces package "exports" in `metro-config`, which means our hack import failed. We're filtering manually now.
 function escapeForMetroExclusionList(pattern) {

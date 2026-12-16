@@ -21,11 +21,14 @@ npm i react-native-powerauth-mobile-sdk --save
 
 #### 2. Configure iOS dependencies
 
-New React Native 0.89 apps created on macOS with the default Community CLI settings use Swift Package Manager. Run `npx react-native run-ios` to build the app. React Native autolinks the SDK and resolves its native `PowerAuth2` dependency.
+For apps using CocoaPods, install the pods:
 
-After a fresh clone, after upgrading React Native, and in CI, run `npx react-native spm update` from the application root before building to download the React Native frameworks.
+```sh
+cd ios
+pod install
+```
 
-For existing CocoaPods apps, run `cd ios && pod install` as before. To switch to Swift Package Manager, use Community CLI 21 or later and run `npx react-native spm add --deintegrate` from the application root.
+New React Native 0.89 apps created on macOS with the default Community CLI settings use Swift Package Manager. For SwiftPM apps, run `npx react-native spm update` after a fresh clone, after upgrading React Native and in CI. The SDK supplies its native `PowerAuth2` dependency automatically.
 
 #### 3. Import PowerAuth in your js/ts files
 

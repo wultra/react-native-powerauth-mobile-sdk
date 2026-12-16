@@ -1,6 +1,11 @@
 const layout = require('../scripts/build-layout.cjs');
 
 module.exports = {
+  project: {
+    ios: {
+      automaticPodsInstallation: true,
+    },
+  },
   dependencies: {
     'react-native-powerauth-mobile-sdk': {
       root: layout.rn.stageDir,
