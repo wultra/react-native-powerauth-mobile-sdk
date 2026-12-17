@@ -2,6 +2,8 @@
 
 ## TBA
 
+- Added package READMEs to the React Native and Cordova npm packages. ([#574](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/574))
+
 ## 5.0.0 (11/2026)
 
 See the [JavaScript SDK 5.0.0 migration guide](Version-5.0.md) for breaking changes and migration instructions.
