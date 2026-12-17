@@ -37,7 +37,7 @@ export class HttpTestReporter implements TestMonitor {
 
   // This queue is used to cache events and flush them in batches. It helped with flakiness when running tests locally.
   private queue: RunEvent[] = [];
-  private flushing = false;
+  private pendingFlush?: Promise<void>;
 
   constructor(options: HttpTestReporterOptions) {
     this.batchSize = options.batchSize ?? 25;
@@ -112,8 +112,19 @@ export class HttpTestReporter implements TestMonitor {
       return;
     }
 
-    await this.flush();
+    try {
+      await this.flush();
+    } catch (error) {
+      // A transient upload failure should fail the run without waiting for the collector timeout.
+      await this.sendCompletion(false, counters).catch(() => {
+        this.logger.warn('[HttpTestReporter] Could not notify collector of failure.');
+      });
+      throw error;
+    }
+    await this.sendCompletion(success, counters);
+  }
 
+  private async sendCompletion(success: boolean, counters?: Partial<RunCounters>): Promise<void> {
     const runId = this.runId!;
     const body: RunCompleteRequest = {
       runId,
@@ -140,8 +151,8 @@ export class HttpTestReporter implements TestMonitor {
     this.seq += 1;
     this.queue.push(mapTestEventToRunEvent(event, this.seq));
 
-    if (this.queue.length >= this.batchSize) {
-      void this.flush();
+    if (this.queue.length >= this.batchSize && !this.pendingFlush) {
+      void this.flush().catch(() => this.logger.error('[HttpTestReporter] Event upload failed.'));
     }
   }
 
@@ -157,40 +168,35 @@ export class HttpTestReporter implements TestMonitor {
    * Sends buffered events to the collector. Safe to call multiple times.
    */
   async flush(): Promise<void> {
-    if (!this.isStarted) {
+    if (this.pendingFlush) {
+      return this.pendingFlush;
+    }
+    if (!this.runId || this.queue.length === 0) {
       return;
     }
+    this.pendingFlush = this.sendQueuedEvents(this.runId);
+    return this.pendingFlush;
+  }
 
-    if (this.flushing) {
-      return;
-    }
+  private async sendQueuedEvents(runId: string): Promise<void> {
+    while (this.queue.length > 0) {
+      const chunk = this.queue.splice(0, this.batchSize);
+      const body: RunEventBatchRequest = {
+        runId,
+        events: chunk,
+      };
+      const resp = await globalThis.fetch(normalizeUrl(this.collectorUrl, `/runs/${runId}/events`), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
 
-    if (this.queue.length === 0) {
-      return;
-    }
-
-    const runId = this.runId!;
-    this.flushing = true;
-    try {
-      while (this.queue.length > 0) {
-        const chunk = this.queue.splice(0, this.batchSize);
-        const body: RunEventBatchRequest = {
-          runId,
-          events: chunk,
-        };
-        const resp = await globalThis.fetch(normalizeUrl(this.collectorUrl, `/runs/${runId}/events`), {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-
-        if (!resp.ok) {
-          const text = await resp.text().catch(() => '');
-          throw new Error(`Collector rejected /events (${resp.status}): ${text}`);
-        }
+      if (!resp.ok) {
+        const text = await resp.text().catch(() => '');
+        throw new Error(`Collector rejected /events (${resp.status}): ${text}`);
       }
-    } finally {
-      this.flushing = false;
     }
+    // Keep a rejected upload observable by completeRun even if it failed earlier.
+    this.pendingFlush = undefined;
   }
 }
