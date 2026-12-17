@@ -126,7 +126,13 @@ export class HttpTestReporter implements TestMonitor {
       counters,
       error: this.uploadError ? String(this.uploadError) : undefined,
     };
-    await this.post('/complete', body);
+    try {
+      await this.post('/complete', body);
+    } catch (error) {
+      this.logger.error(`[HttpTestReporter] Run completion failed: ${error}`);
+      // The earlier upload failure is the original cause.
+      throw this.uploadError ?? error;
+    }
 
     if (this.uploadError) {
       throw this.uploadError;

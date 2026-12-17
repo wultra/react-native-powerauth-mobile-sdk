@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const { setImmediate } = require('node:timers/promises');
 const { HttpTestReporter } = require('../dist');
 
-async function startReporter(t, onEvents) {
+async function startReporter(t, onEvents, onComplete = () => Response.json({ ok: true })) {
   const requests = [];
   const errors = [];
   t.mock.method(globalThis, 'fetch', async (url, { body, signal }) => {
@@ -17,7 +17,7 @@ async function startReporter(t, onEvents) {
     assert.ok(url.endsWith('/complete'));
     const { success, error } = JSON.parse(body);
     requests.push(error ? { success, error } : { success });
-    return Response.json({ ok: true });
+    return onComplete();
   });
   const reporter = new HttpTestReporter({
     collectorUrl: 'http://localhost:8137',
@@ -67,6 +67,27 @@ test('a failed upload fails the run without losing later results', async t => {
   assert.deepEqual(requests, [[1, 2], [3, 4], [5], { success: false, error: 'Error: Collector rejected /events (503): unavailable' }]);
   assert.equal(errors.length, 1);
   assert.match(errors[0], /503.*unavailable/);
+});
+
+test('an upload failure is preserved when completion also fails', async t => {
+  const { reporter, errors } = await startReporter(
+    t,
+    () => new Response('unavailable', { status: 503 }),
+    () => new Response('broken', { status: 500 })
+  );
+  report(reporter, 'TEST_START');
+  await assert.rejects(reporter.completeRun(true), /rejected \/events .*503/);
+  assert.match(errors[1], /rejected \/complete .*500/);
+});
+
+test('a completion failure alone is propagated', async t => {
+  const { reporter } = await startReporter(
+    t,
+    () => Response.json({ ok: true }),
+    () => new Response('broken', { status: 500 })
+  );
+  report(reporter, 'TEST_START');
+  await assert.rejects(reporter.completeRun(true), /rejected \/complete .*500/);
 });
 
 test('a stalled upload times out instead of blocking completion', async t => {
