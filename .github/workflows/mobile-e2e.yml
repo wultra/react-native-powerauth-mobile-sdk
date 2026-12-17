@@ -271,10 +271,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          # ccache validates native edits; stable keys avoid uploading for tiny SDK changes.
-          key: pa-ci-v3-${{ runner.os }}-${{ runner.arch }}-ccache-rn-xcode${{ env.XCODE_VERSION }}-ccache${{ env.CCACHE_VERSION }}-${{ hashFiles('yarn.lock', 'scripts/ci/ios-compiler-cache.sh', 'packages/lib-rn/Package.swift', 'testapp/ios/testapp.xcodeproj/project.pbxproj') }}
+          # Use a fresh cache namespace to avoid restoring earlier native config objects.
+          key: pa-ci-v3-${{ runner.os }}-${{ runner.arch }}-ccache-rn-v2-xcode${{ env.XCODE_VERSION }}-ccache${{ env.CCACHE_VERSION }}-${{ hashFiles('yarn.lock', 'scripts/ci/ios-compiler-cache.sh', 'packages/lib-rn/Package.swift', 'testapp/ios/testapp.xcodeproj/project.pbxproj') }}
           # ccache versions can hash identical compiler inputs differently.
-          restore-keys: pa-ci-v3-${{ runner.os }}-${{ runner.arch }}-ccache-rn-xcode${{ env.XCODE_VERSION }}-ccache${{ env.CCACHE_VERSION }}-
+          restore-keys: pa-ci-v3-${{ runner.os }}-${{ runner.arch }}-ccache-rn-v2-xcode${{ env.XCODE_VERSION }}-ccache${{ env.CCACHE_VERSION }}-
 
       - name: Reset compiler cache statistics
         run: ccache --zero-stats
