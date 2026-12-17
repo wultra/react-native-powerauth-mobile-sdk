@@ -7,14 +7,16 @@ const { HttpTestReporter } = require('../dist');
 
 async function startReporter(t, onEvents) {
   const requests = [];
-  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+  const errors = [];
+  t.mock.method(globalThis, 'fetch', async (url, { body, signal }) => {
     if (url.endsWith('/runs')) return Response.json({ runId: 'demo' });
     if (url.endsWith('/events')) {
       requests.push(JSON.parse(body).events.map(event => event.seq));
-      return onEvents();
+      return onEvents(signal);
     }
     assert.ok(url.endsWith('/complete'));
-    requests.push({ success: JSON.parse(body).success });
+    const { success, error } = JSON.parse(body);
+    requests.push(error ? { success, error } : { success });
     return Response.json({ ok: true });
   });
   const reporter = new HttpTestReporter({
@@ -22,9 +24,10 @@ async function startReporter(t, onEvents) {
     runName: 'demo',
     client: { platformOS: 'ios', runtime: 'react-native' },
     batchSize: 2,
+    logger: { info() {}, warn() {}, error: message => errors.push(message) },
   });
   await reporter.startRun();
-  return { reporter, requests };
+  return { reporter, requests, errors };
 }
 
 function report(reporter, eventType) {
@@ -49,11 +52,33 @@ test('completion waits for the active upload and the remaining partial batch', a
   assert.deepEqual(requests, [[1, 2], [3], { success: true }]);
 });
 
-test('a failed background upload marks the run failed and preserves the upload error', async t => {
-  const { reporter, requests } = await startReporter(t, () => new Response('unavailable', { status: 503 }));
+test('a failed upload fails the run without losing later results', async t => {
+  const { reporter, requests, errors } = await startReporter(t, () =>
+    requests.length === 1 ? new Response('unavailable', { status: 503 }) : Response.json({ ok: true })
+  );
   report(reporter, 'TEST_START');
   report(reporter, 'TEST_SUCCESS');
   await setImmediate();
-  await assert.rejects(reporter.completeRun(true), /rejected .*503/);
-  assert.deepEqual(requests, [[1, 2], { success: false }]);
+  report(reporter, 'TEST_START');
+  report(reporter, 'TEST_FAIL');
+  await setImmediate();
+  report(reporter, 'TEST_INFO');
+  await assert.rejects(reporter.completeRun(true), /rejected .*503.*unavailable/);
+  assert.deepEqual(requests, [[1, 2], [3, 4], [5], { success: false, error: 'Error: Collector rejected /events (503): unavailable' }]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /503.*unavailable/);
+});
+
+test('a stalled upload times out instead of blocking completion', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { reporter, requests } = await startReporter(t, signal => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason));
+  }));
+  report(reporter, 'TEST_START');
+  const completion = assert.rejects(reporter.completeRun(true), /did not respond to \/events/);
+  await setImmediate();
+  assert.deepEqual(requests, [[1]]);
+  t.mock.timers.tick(30_000);
+  await completion;
+  assert.deepEqual(requests, [[1], { success: false, error: 'Error: Collector did not respond to /events within 30 seconds.' }]);
 });

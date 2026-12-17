@@ -20,6 +20,9 @@ import type { HttpTestReporterOptions, LoggerLike } from '../types';
 import { mapTestEventToRunEvent } from '../mapping/testEventMapper';
 import { adjustCollectorUrlForPlatform, normalizeUrl } from './url';
 
+// React Native disables network timeouts on Android, so a stalled request would never settle.
+const REQUEST_TIMEOUT_MS = 30_000;
+
 /**
  * HTTP reporter that streams {@link TestEvent} data to a collector.
  */
@@ -38,6 +41,7 @@ export class HttpTestReporter implements TestMonitor {
   // This queue is used to cache events and flush them in batches. It helped with flakiness when running tests locally.
   private queue: RunEvent[] = [];
   private pendingFlush?: Promise<void>;
+  private uploadError?: unknown;
 
   constructor(options: HttpTestReporterOptions) {
     this.batchSize = options.batchSize ?? 25;
@@ -112,35 +116,20 @@ export class HttpTestReporter implements TestMonitor {
       return;
     }
 
-    try {
-      await this.flush();
-    } catch (error) {
-      // A transient upload failure should fail the run without waiting for the collector timeout.
-      await this.sendCompletion(false, counters).catch(() => {
-        this.logger.warn('[HttpTestReporter] Could not notify collector of failure.');
-      });
-      throw error;
-    }
-    await this.sendCompletion(success, counters);
-  }
+    await this.flush();
 
-  private async sendCompletion(success: boolean, counters?: Partial<RunCounters>): Promise<void> {
-    const runId = this.runId!;
     const body: RunCompleteRequest = {
-      runId,
+      runId: this.runId!,
       completedAt: new Date().toISOString(),
-      success,
+      // Lost events make the collected results incomplete, so the run must not pass.
+      success: success && !this.uploadError,
       counters,
+      error: this.uploadError ? String(this.uploadError) : undefined,
     };
-    const resp = await globalThis.fetch(normalizeUrl(this.collectorUrl, `/runs/${runId}/complete`), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    await this.post('/complete', body);
 
-    if (!resp.ok) {
-      const text = await resp.text().catch(() => '');
-      throw new Error(`Collector rejected /complete (${resp.status}): ${text}`);
+    if (this.uploadError) {
+      throw this.uploadError;
     }
   }
 
@@ -151,8 +140,8 @@ export class HttpTestReporter implements TestMonitor {
     this.seq += 1;
     this.queue.push(mapTestEventToRunEvent(event, this.seq));
 
-    if (this.queue.length >= this.batchSize && !this.pendingFlush) {
-      void this.flush().catch(() => this.logger.error('[HttpTestReporter] Event upload failed.'));
+    if (this.queue.length >= this.batchSize) {
+      void this.flush();
     }
   }
 
@@ -166,37 +155,54 @@ export class HttpTestReporter implements TestMonitor {
 
   /**
    * Sends buffered events to the collector. Safe to call multiple times.
+   * Upload failures are logged and reported by {@link completeRun}.
    */
   async flush(): Promise<void> {
-    if (this.pendingFlush) {
-      return this.pendingFlush;
+    if (this.isStarted && this.queue.length > 0 && !this.pendingFlush) {
+      this.pendingFlush = this.sendQueuedEvents();
     }
-    if (!this.runId || this.queue.length === 0) {
-      return;
-    }
-    this.pendingFlush = this.sendQueuedEvents(this.runId);
-    return this.pendingFlush;
+    await this.pendingFlush;
   }
 
-  private async sendQueuedEvents(runId: string): Promise<void> {
+  private async sendQueuedEvents(): Promise<void> {
     while (this.queue.length > 0) {
-      const chunk = this.queue.splice(0, this.batchSize);
       const body: RunEventBatchRequest = {
-        runId,
-        events: chunk,
+        runId: this.runId!,
+        events: this.queue.splice(0, this.batchSize),
       };
-      const resp = await globalThis.fetch(normalizeUrl(this.collectorUrl, `/runs/${runId}/events`), {
+      try {
+        await this.post('/events', body);
+      } catch (error) {
+        // Keep sending later batches so one failure does not hide the remaining results.
+        this.uploadError ??= error;
+        this.logger.error(`[HttpTestReporter] Event upload failed: ${error}`);
+      }
+    }
+    this.pendingFlush = undefined;
+  }
+
+  private async post(endpoint: '/events' | '/complete', body: RunEventBatchRequest | RunCompleteRequest): Promise<void> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const resp = await globalThis.fetch(normalizeUrl(this.collectorUrl, `/runs/${body.runId}${endpoint}`), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
+        signal: controller.signal,
       });
 
       if (!resp.ok) {
         const text = await resp.text().catch(() => '');
-        throw new Error(`Collector rejected /events (${resp.status}): ${text}`);
+        throw new Error(`Collector rejected ${endpoint} (${resp.status}): ${text}`);
       }
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error(`Collector did not respond to ${endpoint} within ${REQUEST_TIMEOUT_MS / 1000} seconds.`);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
     }
-    // Keep a rejected upload observable by completeRun even if it failed earlier.
-    this.pendingFlush = undefined;
   }
 }
