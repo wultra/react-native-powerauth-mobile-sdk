@@ -64,3 +64,7 @@ yarn-error.log
 
 # Config
 .env
+
+# Ignore config files left by earlier testapp builds.
+/src/generated/env.json
+/src/Config.json

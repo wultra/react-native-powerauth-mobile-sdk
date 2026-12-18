@@ -151,7 +151,8 @@ function verifyReactNative(packageDir, expectedPackage) {
   requireEntry(packageDir, packageJson["react-native"])
   requireFile(packageDir, "Package.swift")
   requireFile(packageDir, "react-native.config.js")
-  requireFile(packageDir, "react-native-powerauth-mobile-sdk.podspec")
+  const podspec = fs.readFileSync(requireFile(packageDir, "react-native-powerauth-mobile-sdk.podspec"), "utf8")
+  assert(podspec.includes("no longer supports CocoaPods"), "React Native podspec must refuse CocoaPods installation")
   requireFile(packageDir, "android/build.gradle")
   verifyModuleSyntax(modulePath)
   verifyDeclaration(declarationPath)
@@ -176,6 +177,11 @@ function verifyCordova(packageDir, expectedPackage) {
   requireFile(packageDir, "Package.swift")
   const pluginXml = fs.readFileSync(requireFile(packageDir, "plugin.xml"), "utf8")
   assert(!pluginXml.includes("PLACEHOLDER"), "Cordova plugin contains an unresolved placeholder")
+  assert(
+    pluginXml.includes('<engine name="cordova-ios" version=">=8.0.0" />'),
+    "Cordova plugin must require cordova-ios 8 or later",
+  )
+  assert(!pluginXml.includes("<podspec"), "Cordova plugin must not declare CocoaPods dependencies")
   const pluginTag = pluginXml.match(/<plugin\b[^>]*>/)?.[0] ?? ""
   assert(pluginTag.includes(`id="${packageJson.name}"`), "Cordova plugin id differs from package name")
   assert(pluginTag.includes(`version="${packageJson.version}"`), "Cordova plugin version differs")
