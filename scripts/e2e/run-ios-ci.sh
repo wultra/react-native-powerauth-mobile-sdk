@@ -64,7 +64,6 @@ RUN_START_TIMEOUT_SEC="${E2E_RUN_START_TIMEOUT_SEC:-3600}"
 RUN_COMPLETE_TIMEOUT_SEC="${E2E_COMPLETE_TIMEOUT_SEC:-3600}"
 LAUNCH_GRACE_TIMEOUT_SEC="${E2E_LAUNCH_GRACE_TIMEOUT_SEC:-120}"
 SIM_BOOT_TIMEOUT_SEC="${E2E_SIM_BOOT_TIMEOUT_SEC:-900}"
-SIM_BOOTSTATUS_GRACE_SEC="${E2E_SIM_BOOTSTATUS_GRACE_SEC:-30}"
 SIM_BOOT_POLL_SEC="${E2E_SIM_BOOT_POLL_SEC:-60}"
 SIM_BOOT_ATTEMPTS="${E2E_SIM_BOOT_ATTEMPTS:-4}"
 SIM_BOOT_RETRY_TIMEOUT_SEC="${E2E_SIM_BOOT_RETRY_TIMEOUT_SEC:-300}"
@@ -72,7 +71,24 @@ SIM_BOOT_RETRY_DELAY_SEC="${E2E_SIM_BOOT_RETRY_DELAY_SEC:-30}"
 SIMCTL_COMMAND_TIMEOUT_SEC="${E2E_SIMCTL_COMMAND_TIMEOUT_SEC:-30}"
 SIMCTL_LIST_TIMEOUT_SEC="${E2E_SIMCTL_LIST_TIMEOUT_SEC:-120}"
 SIMCTL_LIST_ATTEMPTS="${E2E_SIMCTL_LIST_ATTEMPTS:-3}"
+# Time for the launched app to load its bundle from Metro and start the test run.
+RN_RUN_START_TIMEOUT_SEC="${E2E_RN_RUN_START_TIMEOUT_SEC:-300}"
 RN_LAUNCH_ATTEMPTS="${E2E_RN_LAUNCH_ATTEMPTS:-3}"
+# System services the tests do not use. See disable_unused_simulator_services.
+UNUSED_SIMULATOR_SERVICES=(
+  # Lock screen wallpapers and Home Screen widgets: dozens of extensions, re-launched in waves.
+  com.apple.PosterBoard com.apple.chronod
+  # Push, which keeps reconnecting, and background app services.
+  com.apple.apsd com.apple.amsengagementd com.apple.email.maild com.apple.newsd
+  com.apple.calaccessd com.apple.remindd com.apple.homed
+  # Siri, Shortcuts, suggestions and Spotlight indexing.
+  com.apple.assistantd com.apple.siriactionsd com.apple.linkd com.apple.suggestd
+  com.apple.intelligenceplatformd com.apple.intelligenceflowd com.apple.searchd
+  # Health and Fitness.
+  com.apple.healthd com.apple.healthappd com.apple.fitcore com.apple.nanotimekitcompaniond
+  # Photo library and media analysis.
+  com.apple.assetsd com.apple.photoanalysisd com.apple.mediaanalysisd
+)
 COLLECTOR_TIMEOUT="${E2E_COLLECTOR_TIMEOUT:-90m}"
 
 node packages/mobile-test-runner/dist/cli.js collect --host 127.0.0.1 --port 8137 --out artifacts/e2e --expected-runs "${EXPECTED_RUNS_VALUE}" --timeout "${COLLECTOR_TIMEOUT}" &
@@ -222,76 +238,90 @@ simulator_state() {
   done
 }
 
+# Boots the simulator and waits until it is ready. Does nothing if it is already booted.
+#
 # Shortly after a runner starts, macOS can remount simulator runtime disk images under a new
 # path. A boot sent during the remount fails, and a simulator booted from the old mount shuts
-# down or never finishes booting. Boot it again whenever it is found shut down, and shut it
-# down when it misses the deadline. Retries use the shorter SIM_BOOT_RETRY_TIMEOUT_SEC so the
+# down or never finishes booting. Each attempt therefore ends when the simulator is ready, found
+# shut down, or past its deadline. Retries use the shorter SIM_BOOT_RETRY_TIMEOUT_SEC so the
 # worst case stays well inside the job timeout.
-wait_for_simulator_ready() {
-  local deadline="$1"
-  local boots=0
-  local need_boot=false
-  local now remaining state
+boot_simulator() {
+  local attempt=1
+  local timeout_sec="${SIM_BOOT_TIMEOUT_SEC}"
+  local deadline remaining state
 
-  while true; do
-    if [ "${need_boot}" = false ] && [ "$(simulator_state)" = "Shutdown" ]; then
-      need_boot=true
-    fi
-    # Every pass that needs a boot issues one and counts it, so the loop is bounded.
-    if [ "${need_boot}" = true ]; then
-      if [ "${boots}" -ge "${SIM_BOOT_ATTEMPTS}" ]; then
-        echo "[e2e] ERROR: Simulator ${SIM_ID} did not boot after ${boots} boot attempts." >&2
-        return 1
-      fi
-      if [ "${boots}" -gt 0 ]; then
-        # Give an in-progress runtime remount time to settle before the next attempt.
-        sleep "${SIM_BOOT_RETRY_DELAY_SEC}"
-      fi
-      boots=$((boots + 1))
-      echo "[e2e] WARNING: Simulator ${SIM_ID} is shut down; booting it (attempt ${boots}/${SIM_BOOT_ATTEMPTS})."
-      run_with_timeout "${SIMCTL_COMMAND_TIMEOUT_SEC}" xcrun simctl boot "${SIM_ID}" || true
-      deadline="$(( $(date +%s) + SIM_BOOT_RETRY_TIMEOUT_SEC ))"
-      need_boot=false
-      continue
-    fi
+  while [ "${attempt}" -le "${SIM_BOOT_ATTEMPTS}" ]; do
+    echo "[e2e] Booting simulator ${SIM_ID} (attempt ${attempt}/${SIM_BOOT_ATTEMPTS})..."
+    # Fails if the simulator is already booted or its runtime is mid-remount; bootstatus decides.
+    run_with_timeout "${SIMCTL_COMMAND_TIMEOUT_SEC}" xcrun simctl boot "${SIM_ID}" || true
 
-    now="$(date +%s)"
-    remaining="$((deadline - now))"
-    if [ "${remaining}" -lt "${SIM_BOOTSTATUS_GRACE_SEC}" ]; then
-      remaining="${SIM_BOOTSTATUS_GRACE_SEC}"
-    fi
-    # Wait in short slices so a simulator that shuts down mid-boot is noticed and rebooted.
-    if [ "${remaining}" -gt "${SIM_BOOT_POLL_SEC}" ]; then
-      remaining="${SIM_BOOT_POLL_SEC}"
-    fi
-    if run_with_timeout "${remaining}" xcrun simctl bootstatus "${SIM_ID}" 2>/dev/null; then
-      return 0
-    fi
+    deadline="$(( $(date +%s) + timeout_sec ))"
+    while true; do
+      # Wait in short slices so a simulator that shuts down mid-boot is noticed.
+      remaining="$(( deadline - $(date +%s) ))"
+      if [ "${remaining}" -le 0 ]; then
+        break
+      fi
+      if [ "${remaining}" -gt "${SIM_BOOT_POLL_SEC}" ]; then
+        remaining="${SIM_BOOT_POLL_SEC}"
+      fi
+      if run_with_timeout "${remaining}" xcrun simctl bootstatus "${SIM_ID}" 2>/dev/null; then
+        return 0
+      fi
+      state="$(simulator_state)" || true
+      if [ "${state}" = "Shutdown" ]; then
+        break
+      fi
+      sleep 5
+    done
 
-    state="$(simulator_state)"
-    if [ "${state}" = "Shutdown" ]; then
-      # It went down mid-boot.
-      need_boot=true
-      continue
+    echo "[e2e] WARNING: Simulator ${SIM_ID} did not finish booting (state: ${state:-unknown})."
+    run_with_timeout "${SIMCTL_COMMAND_TIMEOUT_SEC}" xcrun simctl shutdown "${SIM_ID}" >/dev/null 2>&1 || true
+    attempt=$((attempt + 1))
+    timeout_sec="${SIM_BOOT_RETRY_TIMEOUT_SEC}"
+    if [ "${attempt}" -le "${SIM_BOOT_ATTEMPTS}" ]; then
+      # Give an in-progress runtime remount time to settle before the next attempt.
+      sleep "${SIM_BOOT_RETRY_DELAY_SEC}"
     fi
-    if [ "$(date +%s)" -ge "${deadline}" ]; then
-      # Stuck mid-boot (or state unknown): shut it down and boot it again.
-      if [ "${boots}" -ge "${SIM_BOOT_ATTEMPTS}" ]; then
-        echo "[e2e] ERROR: Simulator ${SIM_ID} did not finish booting after ${boots} boot attempts." >&2
-        return 1
-      fi
-      echo "[e2e] WARNING: Simulator ${SIM_ID} did not finish booting (state: ${state:-unknown}); shutting it down."
-      run_with_timeout "${SIMCTL_COMMAND_TIMEOUT_SEC}" xcrun simctl shutdown "${SIM_ID}" >/dev/null 2>&1 || true
-      state="$(simulator_state)"
-      if [ -n "${state}" ] && [ "${state}" != "Shutdown" ]; then
-        echo "[e2e] ERROR: Failed to shut down simulator ${SIM_ID} (state: ${state})." >&2
-        return 1
-      fi
-      # Confirmed or unknown: boot next, which counts against SIM_BOOT_ATTEMPTS.
-      need_boot=true
-      continue
+  done
+
+  echo "[e2e] ERROR: Simulator ${SIM_ID} did not boot after ${SIM_BOOT_ATTEMPTS} attempts." >&2
+  return 1
+}
+
+# Turns off the services in UNUSED_SIMULATOR_SERVICES for one simulator. Call it before the
+# simulator first boots: once the services have started, stopping them is too late.
+#
+# A new iOS 27 simulator starts over 300 processes at its first boot. On a hosted macOS runner
+# (3 cores, 7 GB) the load average then stays above 500 and the test app never gets to run.
+#
+# The simulator's launchd reads this file at every boot, and `simctl spawn <id> launchctl disable`
+# writes to the same file. `simctl boot --disabledJob` does not reach services in the user domain.
+disable_unused_simulator_services() {
+  local sim_id="$1"
+  local store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.${sim_id}/disabled.plist"
+  local service
+
+  mkdir -p "$(dirname "${store}")"
+  [ -f "${store}" ] || plutil -create xml1 "${store}"
+  for service in "${UNUSED_SIMULATOR_SERVICES[@]}"; do
+    /usr/libexec/PlistBuddy -c "Delete :${service}" "${store}" >/dev/null 2>&1 || true
+    /usr/libexec/PlistBuddy -c "Add :${service} bool true" "${store}"
+  done
+}
+
+# The file above is not a documented interface, so report when a simulator stops honoring it.
+check_unused_simulator_services() {
+  local sim_id="$1"
+  local loaded service
+  if ! loaded="$(run_with_timeout "${SIMCTL_COMMAND_TIMEOUT_SEC}" xcrun simctl spawn "${sim_id}" launchctl list)"; then
+    echo "[e2e] WARNING: Failed to list the services of simulator ${sim_id}."
+    return 0
+  fi
+  for service in "${UNUSED_SIMULATOR_SERVICES[@]}"; do
+    if printf '%s\n' "${loaded}" | awk '{ print $3 }' | grep -Fxq "${service}"; then
+      echo "[e2e] WARNING: ${service} is running in simulator ${sim_id} although it was disabled."
     fi
-    sleep 5
   done
 }
 
@@ -328,7 +358,6 @@ install_and_launch_rn_app() {
   app_path="$1"
   bundle_id="$2"
   attempt=1
-  local retry_boot_deadline
 
   while [ "${attempt}" -le "${RN_LAUNCH_ATTEMPTS}" ]; do
     echo "[e2e] Installing and launching RN iOS app (attempt ${attempt}/${RN_LAUNCH_ATTEMPTS})..."
@@ -343,13 +372,7 @@ install_and_launch_rn_app() {
     if [ "${attempt}" -lt "${RN_LAUNCH_ATTEMPTS}" ]; then
       echo "[e2e] WARNING: RN iOS launch failed; rebooting simulator before retry."
       run_with_timeout "${SIMCTL_COMMAND_TIMEOUT_SEC}" xcrun simctl shutdown "${SIM_ID}" >/dev/null 2>&1 || true
-      if ! run_with_timeout "${SIMCTL_COMMAND_TIMEOUT_SEC}" xcrun simctl boot "${SIM_ID}"; then
-        echo "[e2e] ERROR: Failed to start simulator ${SIM_ID} during launch retry."
-        return 1
-      fi
-      retry_boot_deadline="$(( $(date +%s) + SIM_BOOT_TIMEOUT_SEC ))"
-      if ! wait_for_simulator_ready "${retry_boot_deadline}"; then
-        echo "[e2e] ERROR: Simulator ${SIM_ID} did not finish rebooting."
+      if ! boot_simulator; then
         return 1
       fi
     fi
@@ -364,8 +387,7 @@ install_and_launch_rn_app() {
 SIM_ID=""
 SIM_LINE=""
 CORDOVA_SIM_TARGET=""
-SIMULATOR_NEEDS_BIOMETRIC_SETUP=false
-SIMULATOR_BOOT_DEADLINE=""
+SIMULATOR_NEEDS_SETUP=false
 
 pick_simulator_from_list() {
   local list="$1"
@@ -416,6 +438,22 @@ pick_sdk_runtime_simulator() {
   SIM_LINE="${simulator#* }"
 }
 
+# Prints the UDID of every available simulator of a device type, one per line.
+simulators_of_type() {
+  local device_type="$1"
+  local available_json
+  if ! available_json="$(simctl_list devices available --json)"; then
+    return 1
+  fi
+  printf '%s\n' "${available_json}" |
+    DEVICE_TYPE="com.apple.CoreSimulator.SimDeviceType.${device_type}" node -e '
+      const devices = Object.values(JSON.parse(require("node:fs").readFileSync(0)).devices).flat();
+      for (const device of devices) {
+        if (device.deviceTypeIdentifier === process.env.DEVICE_TYPE) console.log(device.udid);
+      }
+    '
+}
+
 resolve_cordova_sim_target() {
   if [ -n "${E2E_IOS_SIMULATOR_TARGET:-}" ]; then
     CORDOVA_SIM_TARGET="${E2E_IOS_SIMULATOR_TARGET}"
@@ -438,20 +476,14 @@ if [ "${MODE}" = "rn" ] || [ "${MODE}" = "full" ]; then
   fi
   if pick_simulator_from_list "${booted_list}"; then
     echo "[e2e] Using booted simulator: ${SIM_LINE}"
-    SIMULATOR_BOOT_DEADLINE="$(( $(date +%s) + SIM_BOOT_TIMEOUT_SEC ))"
   else
     if ! available_list="$(simctl_list devices available)"; then
       echo "[e2e] ERROR: Failed to list available iOS simulators."
       exit 1
     fi
     if pick_sdk_runtime_simulator || pick_simulator_from_list "${available_list}"; then
-      echo "[e2e] Booting iOS simulator asynchronously: ${SIM_LINE}"
-      SIMULATOR_BOOT_DEADLINE="$(( $(date +%s) + SIM_BOOT_TIMEOUT_SEC ))"
-      if ! run_with_timeout "${SIMCTL_COMMAND_TIMEOUT_SEC}" xcrun simctl boot "${SIM_ID}"; then
-        # The runtime may be mid-remount; wait_for_simulator_ready boots it again after the build.
-        echo "[e2e] WARNING: Failed to start simulator ${SIM_ID}; retrying after the build."
-      fi
-      SIMULATOR_NEEDS_BIOMETRIC_SETUP=true
+      echo "[e2e] Using simulator: ${SIM_LINE}"
+      SIMULATOR_NEEDS_SETUP=true
     else
       echo "[e2e] WARNING: No available iOS simulator found."
     fi
@@ -470,6 +502,13 @@ if [ "${MODE}" = "cordova" ] || [ "${MODE}" = "full" ]; then
     exit 1
   fi
   echo "[e2e] Using Cordova simulator target: ${CORDOVA_SIM_TARGET}"
+  # Cordova picks the newest runtime that has this device type, so cover each of its simulators.
+  if ! cordova_sim_ids="$(simulators_of_type "${CORDOVA_SIM_TARGET}")" || [ -z "${cordova_sim_ids}" ]; then
+    echo "[e2e] WARNING: No ${CORDOVA_SIM_TARGET} simulator found to prepare."
+  fi
+  for cordova_sim_id in ${cordova_sim_ids}; do
+    disable_unused_simulator_services "${cordova_sim_id}"
+  done
 fi
 
 run_count=0
@@ -509,12 +548,16 @@ if [ "${MODE}" = "rn" ] || [ "${MODE}" = "full" ]; then
     abort_with_logs
   fi
 
-  echo "[e2e] Waiting for iOS simulator ${SIM_ID} to finish booting..."
-  if ! wait_for_simulator_ready "${SIMULATOR_BOOT_DEADLINE}"; then
-    echo "[e2e] ERROR: Simulator ${SIM_ID} did not finish booting."
+  # Boot only after the build: the first boot on a fresh runner can saturate the machine and
+  # starve everything that runs next to it.
+  if [ "${SIMULATOR_NEEDS_SETUP}" = true ]; then
+    disable_unused_simulator_services "${SIM_ID}"
+  fi
+  if ! boot_simulator; then
     abort_with_logs
   fi
-  if [ "${SIMULATOR_NEEDS_BIOMETRIC_SETUP}" = true ]; then
+  if [ "${SIMULATOR_NEEDS_SETUP}" = true ]; then
+    check_unused_simulator_services "${SIM_ID}"
     configure_simulator_biometrics
   fi
 
@@ -523,7 +566,7 @@ if [ "${MODE}" = "rn" ] || [ "${MODE}" = "full" ]; then
   fi
 
   run_count=$((run_count + 1))
-  if ! wait_for_runs "${run_count}" "${LAUNCH_GRACE_TIMEOUT_SEC}" "" "React Native iOS app"; then
+  if ! wait_for_runs "${run_count}" "${RN_RUN_START_TIMEOUT_SEC}" "" "React Native iOS app"; then
     abort_with_logs
   fi
   if ! wait_for_completed "${run_count}"; then

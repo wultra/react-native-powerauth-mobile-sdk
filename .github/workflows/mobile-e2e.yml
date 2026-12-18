@@ -286,6 +286,8 @@ jobs:
           yarn workspace mobile-test-runner build
 
       - name: Run E2E (iOS simulator, RN)
+        # Below the job timeout, so a stuck run still reports and uploads its artifacts.
+        timeout-minutes: 60
         env:
           E2E_MODE: rn
         run: bash scripts/e2e/run-ios-ci.sh
@@ -358,6 +360,8 @@ jobs:
           yarn workspace mobile-test-runner build
 
       - name: Run E2E (iOS simulator, Cordova)
+        # Below the job timeout, so a stuck run still reports and uploads its artifacts.
+        timeout-minutes: 60
         env:
           E2E_MODE: cordova
         run: bash scripts/e2e/run-ios-ci.sh
