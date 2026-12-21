@@ -83,7 +83,7 @@
     "@react-native/eslint-plugin": "0.89.1",
     "@rollup/plugin-node-resolve": "^16.1.0",
     "@rollup/plugin-terser": "^1.1.0",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.75.0",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^10.2.0",
