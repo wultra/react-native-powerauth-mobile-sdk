@@ -2344,10 +2344,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-native/eslint-plugin@npm:0.88.1":
-  version: 0.88.1
-  resolution: "@react-native/eslint-plugin@npm:0.88.1"
-  checksum: 10c0/2b83c9cc9559fc0b1bdd72e9a4facbc6c0c16b2eed22434b6639937da2a9ab525f33a4dcb2f0b060fe4217d21301fca186ed329658417e05d7296a2b0be1d703
+"@react-native/eslint-plugin@npm:0.89.1":
+  version: 0.89.1
+  resolution: "@react-native/eslint-plugin@npm:0.89.1"
+  checksum: 10c0/9bf0440bae025e67061cd49b58d59af541d4d2f915a49948d5b0fbbaa8c8ae381e5d0ba12635e320e9a40a174bbf41f5a64b017ac8c2b1e088aa05b0aa3e2890
   languageName: node
   linkType: hard
 
@@ -8304,7 +8304,7 @@ __metadata:
   resolution: "powerauth-mobile-sdk-js-monorepo@workspace:."
   dependencies:
     "@react-native/eslint-config": "npm:0.87.0"
-    "@react-native/eslint-plugin": "npm:0.88.1"
+    "@react-native/eslint-plugin": "npm:0.89.1"
     "@rollup/plugin-node-resolve": "npm:^16.1.0"
     "@rollup/plugin-terser": "npm:^1.1.0"
     "@typescript-eslint/eslint-plugin": "npm:^8.74.0"
