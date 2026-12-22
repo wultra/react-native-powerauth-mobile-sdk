@@ -15,7 +15,6 @@
     "lib/internal/*.js",
     "lib/model/*.*",
     "lib/debug/*.*",
-    "ios/PowerAuth.xcodeproj/project.pbxproj",
     "ios/PowerAuth/*.m",
     "ios/PowerAuth/*.c",
     "ios/PowerAuth/*.h",

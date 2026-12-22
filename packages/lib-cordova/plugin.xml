@@ -9,7 +9,7 @@
     <engines>
         <engine name="cordova" version=">=12.0.0"/>
         <engine name="cordova-android" version=">=12.0.0" />
-        <engine name="cordova-ios" version=">=7.0.0" />
+        <engine name="cordova-ios" version=">=8.0.0" />
     </engines>
     <platform name="android" kotlin="2.1.20">
         <!-- Base Configuration -->
@@ -113,46 +113,6 @@
             <preference name="UseSwiftLanguageVersion" value="5" />
         </config-file>
 
-        <header-file src="ios/PowerAuth/Constants.h" />
-        <header-file src="ios/PowerAuth/Errors.h" />
-        <source-file src="ios/PowerAuth/Errors.m" />
-        <header-file src="ios/PowerAuth/PowerAuthData.h" />
-        <source-file src="ios/PowerAuth/PowerAuthData.m" />
-        <header-file src="ios/PowerAuth/PowerAuthEncryptorModule.h" />
-        <source-file src="ios/PowerAuth/PowerAuthEncryptorModule.m" />
-        <header-file src="ios/PowerAuth/PowerAuthModule.h" />
-        <source-file src="ios/PowerAuth/PowerAuthModule.m" />
-        <source-file src="ios/PowerAuth/PowerAuthObjectRegister+JS.m" />
-        <header-file src="ios/PowerAuth/PowerAuthObjectRegister.h" />
-        <source-file src="ios/PowerAuth/PowerAuthObjectRegister.m" />
-        <header-file src="ios/PowerAuth/PowerAuthPassphraseMeterModule.h" />
-        <source-file src="ios/PowerAuth/PowerAuthPassphraseMeterModule.m" />
-        <header-file src="ios/PowerAuth/PowerAuthPasswordModule.h" />
-        <source-file src="ios/PowerAuth/PowerAuthPasswordModule.m" />
-        <header-file src="ios/PowerAuth/PowerAuthCryptoUtilsModule.h" />
-        <source-file src="ios/PowerAuth/PowerAuthCryptoUtilsModule.m" />
-        <header-file src="ios/PowerAuth/PowerAuthStorageUtilsModule.h" />
-        <source-file src="ios/PowerAuth/PowerAuthStorageUtilsModule.m" />
-        <header-file src="ios/PowerAuth/Utilities.h" />
-        <source-file src="ios/PowerAuth/Utilities.m" />
-        <source-file src="ios/PowerAuth/pin_tester.c" />
-        <header-file src="ios/PowerAuth/pin_tester.h" />
-        <header-file src="ios/PowerAuth/wpm_types.h" />
-        <header-file src="ios/PowerAuth/PAJS.h" />
-
-        <!-- Cordova specific files. -->
-        <header-file src="ios/PowerAuth/PAJSPlatform.h" />
-        <header-file src="ios/PowerAuth/RCTDefines.h" />
-        <header-file src="ios/PowerAuth/RCTConvert.h" />
-        <source-file src="ios/PowerAuth/RCTConvert.mm" />
-
-        <podspec>
-            <config>
-                <source url="https://cdn.cocoapods.org/"/>
-            </config>
-            <pods use-frameworks="true">
-                <pod name="PowerAuth2" options="'~> 2.1.0'" nospm="true" />
-            </pods>
-        </podspec>
+        <!-- cordova-ios builds the iOS sources and resolves PowerAuth2 from Package.swift. -->
     </platform>
 </plugin>
