@@ -7,7 +7,7 @@
 
 ### Supported Platforms
 
-The library is available for the following __React Native (0.87+)__ platforms:
+The library is available for the following __React Native (0.88+)__ platforms:
 
 - __Android 7.0 (API 24)__ and newer
 - __iOS 15.1__ and newer
@@ -21,26 +21,14 @@ npm i react-native-powerauth-mobile-sdk --save
 
 #### 2. Configure iOS dependencies
 
-CocoaPods remains the default and supported React Native integration. Install the pods:
+For apps using CocoaPods, install the pods:
 
 ```sh
 cd ios
 pod install
 ```
 
-React Native 0.87 also provides experimental, opt-in Swift Package Manager support. To try it instead of CocoaPods, run this once from the application root:
-
-```sh
-npx react-native spm --deintegrate
-```
-
-After a fresh clone and in CI, restore the generated SwiftPM integration before building:
-
-```sh
-npx react-native spm
-```
-
-SwiftPM commands and generated layouts may change in future React Native releases, so do not use this integration in production yet. The SDK supplies its native `PowerAuth2` dependency automatically; do not add the package manually.
+New React Native 0.89 apps created on macOS with the default Community CLI settings use Swift Package Manager. For SwiftPM apps, run `npx react-native spm update` after a fresh clone, after upgrading React Native and in CI. The SDK supplies its native `PowerAuth2` dependency automatically.
 
 #### 3. Import PowerAuth in your js/ts files
 
