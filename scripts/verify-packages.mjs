@@ -135,6 +135,7 @@ function verifyManifest(packageDir, expectedPackage) {
   assert(packageJson.name === expectedPackage.name, `Expected ${expectedPackage.name}`)
   assert(packageJson.version === rootPackage.version, `${packageJson.name} has version ${packageJson.version}`)
   assert(Object.keys(packageJson.scripts ?? {}).length === 0, `${packageJson.name} publishes scripts`)
+  requireFile(packageDir, "README.md")
   return packageJson
 }
 
