@@ -20,3 +20,5 @@ jobs:
           env-file: ${{ secrets.ENV_TEST_FILE }}
       - name: Library build
         run: yarn packAll
+      - name: Test the E2E reporter
+        run: yarn workspace mobile-test-reporter test

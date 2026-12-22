@@ -119,4 +119,6 @@ export interface RunCompleteRequest {
   completedAt: string;
   success: boolean;
   counters?: Partial<RunCounters>;
+  /** Why the reporter failed the run, e.g. a lost event upload. */
+  error?: string;
 }
