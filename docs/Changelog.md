@@ -2,6 +2,9 @@
 
 ## TBA
 
+- Migrated the iOS native implementation from Objective-C to Swift. React Native keeps only Objective-C module declarations and the unchanged `LiftPowerAuthSdk.h` header. ([#547](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/547))
+  - The Cordova plugin now requires cordova-ios 8 or later.
+  - Undocumented Objective-C headers are no longer published in the React Native package.
 - Added package READMEs to the React Native and Cordova npm packages. ([#574](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/574))
 
 ## 5.0.0 (11/2026)
