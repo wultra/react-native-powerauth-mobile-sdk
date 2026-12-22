@@ -6,6 +6,7 @@
 - Fixed iOS autolinking with Swift Package Manager by declaring the SDK’s Swift package name.
 - Changed the React Native iOS integration to Swift Package Manager only. `pod install` now fails with a pointer to the migration guide. See [Migrating React Native from CocoaPods to Swift Package Manager](React-Native-SPM-Migration.md). ([#581](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/581))
 - Updated the minimum supported cordova-ios version to 8.0. The Cordova plugin now integrates with Swift Package Manager only and no longer needs CocoaPods. ([#581](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/581))
+- Added package READMEs to the React Native and Cordova npm packages. ([#574](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/574))
 
 ## 5.0.0 (11/2026)
 
