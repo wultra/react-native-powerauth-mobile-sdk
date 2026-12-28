@@ -16,7 +16,9 @@ yarn runReactIos
 yarn runReactAndroid
 ```
 
-Rebuild after changing `.env`.
+Rebuild after changing `.env`. The test app uses `react-native-config` on both platforms. On iOS, the Xcode target compiles its native sources directly because the module has no Swift package. Use test credentials only and keep the resulting app private.
+
+When switching from CocoaPods, move any leftover `testapp/ios/testapp.xcworkspace` and `testapp/ios/build/generated` aside before the first iOS build.
 
 ## Tests
 
