@@ -2,7 +2,7 @@
 
 New React Native 0.89 apps created on macOS with the default Community CLI settings already use Swift Package Manager (SwiftPM). If your app uses SwiftPM, follow [Installation](Installation.md) and skip the conversion below.
 
-Upgrading React Native alone does not convert an existing CocoaPods project. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
+Upgrading React Native alone does not convert an existing CocoaPods project. This SDK no longer supports CocoaPods because CocoaPods is in maintenance mode. Please migrate to Swift Package Manager.
 
 ## Convert an existing app
 

@@ -14,7 +14,7 @@ The library is available for the following __React Native (0.88+)__ platforms:
 
 ### How To Install
 
-If your app uses CocoaPods, follow the [Swift Package Manager migration guide](React-Native-SPM-Migration.md) before updating the SDK. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
+If your app uses CocoaPods, follow the [Swift Package Manager migration guide](React-Native-SPM-Migration.md) before updating the SDK. This SDK no longer supports CocoaPods because CocoaPods is in maintenance mode. Please migrate to Swift Package Manager.
 
 #### 1. Install the package via npm
 ```sh
@@ -44,7 +44,7 @@ The library is available for the following __Apache Cordova (>=12.0.0)__ platfor
 
 ### How To Install
 
-On iOS, the plugin integrates with Swift Package Manager and resolves its native `PowerAuth2` dependency automatically. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager. cordova-ios 7, which integrates plugins with CocoaPods, is not supported. If your app uses it, update the iOS platform before you add the plugin:
+On iOS, the plugin integrates with Swift Package Manager and resolves its native `PowerAuth2` dependency automatically. This SDK no longer supports CocoaPods because CocoaPods is in maintenance mode. Please migrate to Swift Package Manager. cordova-ios 7, which integrates plugins with CocoaPods, is not supported. If your app uses it, update the iOS platform before you add the plugin:
 
 ```sh
 cordova platform remove ios
