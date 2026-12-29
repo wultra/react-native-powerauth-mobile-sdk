@@ -91,7 +91,7 @@ extension PowerAuthModule {
         let activation: PowerAuthActivation
         do {
             activation = try activationWithCredentials(object)
-        } catch {
+        } catch where !(error is PAJSError) {
             throw PAJSError(PAJSErrorCode.invalidActivationObject, "Activation object is invalid.", cause: error)
         }
         if let name = object["activationName"] as? String {
@@ -122,7 +122,7 @@ extension PowerAuthModule {
            let nonce = oidcParameters["nonce"] as? String {
             return try PowerAuthActivation(oidcProviderId: providerId, code: code, nonce: nonce, codeVerifier: oidcParameters["codeVerifier"] as? String)
         }
-        throw PAJSError.wrongParameter("Activation code, identity attributes or OIDC parameters are missing or invalid.")
+        throw PAJSError(PAJSErrorCode.invalidActivationObject, "Activation code, identity attributes or OIDC parameters are missing or invalid.")
     }
 
     private static func activationStateToString(_ state: PowerAuthActivationState) -> String {

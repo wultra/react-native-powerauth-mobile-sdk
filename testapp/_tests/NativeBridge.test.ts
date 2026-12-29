@@ -15,7 +15,7 @@
 //
 
 import { expect } from "mobile-testbed";
-import { NativeObjectRegister, PowerAuthCryptoUtils, PowerAuthErrorCode, PowerAuthStorageType, PowerAuthStorageUtils } from "react-native-powerauth-mobile-sdk";
+import { NativeObjectRegister, PowerAuth, PowerAuthCryptoUtils, PowerAuthErrorCode, PowerAuthPassword, PowerAuthStorageType, PowerAuthStorageUtils } from "react-native-powerauth-mobile-sdk";
 import { TestWithActivation } from "./helpers/TestWithActivation";
 
 /**
@@ -42,6 +42,13 @@ export class NativeBridgeTests extends TestWithActivation {
 
     async testUnknownMethod() {
         await expect(async () => await (NativeObjectRegister as any).unknownMethod()).toThrow({ errorCode: PowerAuthErrorCode.REACT_NATIVE_ERROR })
+    }
+
+    async testObjectIdIsNotAnInstance() {
+        const password = new PowerAuthPassword()
+        const { objectId } = await password.toRawPassword()
+        expect(await new PowerAuth(objectId!).isConfigured()).toBe(false)
+        await password.release()
     }
 
     async testCallsKeepTheirOrder() {

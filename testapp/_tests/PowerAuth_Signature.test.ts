@@ -118,6 +118,12 @@ export class PowerAuth_SignatureTests extends TestWithActivation {
         }
     }
 
+    async testIncompleteAuthenticationIsRejected() {
+        // Without this check, the native code would silently skip the biometric factor.
+        const auth = Object.assign(PowerAuthAuthentication.possession(), { isBiometry: undefined })
+        await expect(async () => await this.sdk.authenticationHeaderForRequestWithBody(auth, 'POST', '/some/uriId', 'body')).toThrow()
+    }
+
     async testRequestParamsWithNonStringValue() {
         // Android ignores parameters that are not strings.
         if (Platform.OS !== 'ios') {

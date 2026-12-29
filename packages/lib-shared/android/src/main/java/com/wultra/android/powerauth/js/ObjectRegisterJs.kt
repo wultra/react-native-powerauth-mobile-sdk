@@ -15,7 +15,6 @@
  */
 package com.wultra.android.powerauth.js
 
-
 import com.wultra.android.powerauth.bridge.Arguments
 import com.wultra.android.powerauth.bridge.Promise
 import com.wultra.android.powerauth.bridge.ReadableArray
@@ -57,7 +56,6 @@ class ObjectRegisterJs(private val appContext: Context) {
     internal val DEBUG: Boolean = PwBuildConfig.isDebuggable(appContext)
 
     fun invalidate() {
-//        super.invalidate()
         synchronize {
             // Release all objects when invalidating this module.
             removeAllObjectsWithTag(null)

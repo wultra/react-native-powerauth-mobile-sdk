@@ -15,6 +15,7 @@
  */
 
 import { NativeWrapper } from "./internal/NativeWrapper";
+import { PowerAuthError, PowerAuthErrorCode } from "./model/PowerAuthError";
 
 /**
  * The `PowerAuthActivationCodeUtil` provides various set of methods for parsing and validating
@@ -60,8 +61,8 @@ export class PowerAuthActivationCodeUtil {
      * Returns true if |character| is a valid character allowed in the activation code.
      * The method strictly checks whether the character is from [A-Z2-7] characters range.
      */
-    static validateTypedCharacter(character: number): Promise<boolean> {
-        return NativeWrapper.staticCall("validateTypedCharacter", character);
+    static async validateTypedCharacter(character: number): Promise<boolean> {
+        return isCodePoint(character) && await NativeWrapper.staticCall("validateTypedCharacter", character);
     }
 
     /**
@@ -74,9 +75,17 @@ export class PowerAuthActivationCodeUtil {
      * - '0' is corrected to 'O'
      * - '1' is corrected to 'I'
      */
-    static correctTypedCharacter(character: number): Promise<number> {
+    static async correctTypedCharacter(character: number): Promise<number> {
+        if (!isCodePoint(character)) {
+            throw new PowerAuthError(undefined, "Invalid character cannot be corrected.", PowerAuthErrorCode.INVALID_CHARACTER)
+        }
         return NativeWrapper.staticCall("correctTypedCharacter", character);
     }
+}
+
+/** An empty text has no code point, so `"".charCodeAt(0)` is `NaN`. */
+function isCodePoint(character: number): boolean {
+    return Number.isInteger(character) && character >= 0 && character <= 0x10FFFF
 }
 
 /**

@@ -25,7 +25,6 @@ import io.getlime.security.powerauth.sdk.PowerAuthSDK
 @Suppress("unused", "UNUSED_PARAMETER")
 class PowerAuthEncryptorJsModule(private val objectRegister: ObjectRegisterJs) {
 
-
     fun initialize(scope: String, ownerId: String, promise: Promise) {
         try {
             val activationScope = when (scope) {

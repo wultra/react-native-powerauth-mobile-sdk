@@ -62,12 +62,12 @@ final class PowerAuthPasswordModule: PAJSModule {
         if let ownerId = ownerId, !objectRegister.containsObject(withId: ownerId) {
             throw PAJSError(PAJSErrorCode.instanceNotConfigured, "PowerAuth instance is not configured")
         }
-        var releaseTime = PAJSConstants.passwordKeyKeepAliveTime
         #if DEBUG
         // Tests can shorten the interval.
-        if autoreleaseTime > 0 && autoreleaseTime < Double(releaseTime) {
-            releaseTime = Int(autoreleaseTime)
-        }
+        let maximum = Double(PAJSConstants.passwordKeyKeepAliveTime)
+        let releaseTime = Int(autoreleaseTime > 0 ? min(autoreleaseTime, maximum) : maximum)
+        #else
+        let releaseTime = PAJSConstants.passwordKeyKeepAliveTime
         #endif
         let policies: [PAJSReleasePolicy] = destroyOnUse
             ? [.keepAlive(releaseTime), .afterUse(1)]

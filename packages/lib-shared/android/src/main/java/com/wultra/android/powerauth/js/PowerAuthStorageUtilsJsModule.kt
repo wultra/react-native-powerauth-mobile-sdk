@@ -37,7 +37,6 @@ class PowerAuthStorageUtilsJsModule(
     private var keychain: Keychain? = null
     private var standardPrefs: SharedPreferences? = null
 
-
     fun setString(key: String, value: String, storageType: String, promise: Promise) {
         try {
             validateKey(key)

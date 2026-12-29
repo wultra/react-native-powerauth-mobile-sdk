@@ -14,7 +14,7 @@
 // limitations under the License.
 //
 
-import { PowerAuthActivationCodeUtil } from "react-native-powerauth-mobile-sdk";
+import { PowerAuthActivationCodeUtil, PowerAuthErrorCode } from "react-native-powerauth-mobile-sdk";
 import { TestSuite, expect } from "mobile-testbed";
 
 export class PowerAuthActivationCodeUtilTests extends TestSuite {
@@ -110,6 +110,14 @@ export class PowerAuthActivationCodeUtilTests extends TestSuite {
             await expect(async () => {
                 code = await PowerAuthActivationCodeUtil.parseActivationCode(invalidCodes[i])
             }).toThrow({errorCode: 'INVALID_ACTIVATION_CODE'})
+        }
+    }
+
+    async testTypedCharacterOutOfRange() {
+        // An empty text field gives NaN
+        for (const character of ["".charCodeAt(0), -1, 0x110000]) {
+            expect(await PowerAuthActivationCodeUtil.validateTypedCharacter(character)).toBe(false)
+            await expect(async () => await PowerAuthActivationCodeUtil.correctTypedCharacter(character)).toThrow({ errorCode: PowerAuthErrorCode.INVALID_CHARACTER })
         }
     }
 

@@ -33,7 +33,7 @@ final class PowerAuthCryptoUtilsModule: PAJSModule {
         }
     }
 
-    private func randomBytes(_ length: Int) throws -> Data {
+    private func randomBytes(_ length: Int32) throws -> Data {
         guard length >= 0 else {
             throw PAJSError.wrongParameter("Length must be a non-negative integer")
         }

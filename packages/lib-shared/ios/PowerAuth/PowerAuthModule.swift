@@ -171,10 +171,9 @@ final class PowerAuthModule: PAJSModule {
 
     /// Translates a dictionary into `PowerAuthAuthentication` object.
     func authentication(_ dictionary: [String: Any]) throws -> PowerAuthAuthentication {
-        guard let isPersist = dictionary["isPersist"] as? Bool else {
-            throw PAJSError.wrongParameter("Missing or invalid isPersist in authentication object.")
+        guard let isPersist = dictionary["isPersist"] as? Bool, let useBiometry = dictionary["isBiometry"] as? Bool else {
+            throw PAJSError.wrongParameter("Missing or invalid isPersist or isBiometry in authentication object.")
         }
-        let useBiometry = dictionary["isBiometry"] as? Bool ?? false
         let userPassword = dictionary["password"]
         if isPersist {
             // All factors need to be established in activation.

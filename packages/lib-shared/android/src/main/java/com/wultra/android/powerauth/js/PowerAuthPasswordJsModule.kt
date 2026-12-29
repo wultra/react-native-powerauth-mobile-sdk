@@ -19,7 +19,6 @@ import com.wultra.android.powerauth.bridge.Dynamic
 import com.wultra.android.powerauth.bridge.Promise
 import com.wultra.android.powerauth.bridge.ReadableMap
 import com.wultra.android.powerauth.bridge.ReadableType
-import com.wultra.android.powerauth.bridge.BuildConfig
 
 import io.getlime.security.powerauth.core.Password
 import java.util.Arrays

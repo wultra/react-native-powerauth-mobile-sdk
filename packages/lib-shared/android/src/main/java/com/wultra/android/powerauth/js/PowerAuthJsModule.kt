@@ -48,8 +48,6 @@ class PowerAuthJsModule(
         data.oldPassword.destroy()
     }
 
-
-
     fun isConfigured(instanceId: String, promise: Promise) {
         try {
             promise.resolve(getPowerAuthInstance(instanceId) != null)

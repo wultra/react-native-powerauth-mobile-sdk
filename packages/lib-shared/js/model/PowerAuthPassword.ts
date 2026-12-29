@@ -413,7 +413,6 @@ function validateText(text: string): string {
 }
 
 function validatePosition(position: number): number {
-    // Native bridges silently truncate fractions, convert NaN to 0 and wrap values above 32-bit range.
     if (!Number.isInteger(position) || position < 0 || position > 0x7FFFFFFF) {
         throw new PowerAuthError(undefined, "Position must be an integer in range 0 up to 0x7FFFFFFF", PowerAuthErrorCode.WRONG_PARAMETER)
     }
