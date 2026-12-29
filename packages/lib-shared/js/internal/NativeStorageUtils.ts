@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { NativeModulesProvider } from './NativeModulesProvider';
+import { nativeModule } from './NativeModule';
 
 export interface PowerAuthStorageUtilsIfc {
     setString(key: string, value: string, storageType: string): Promise<void>
@@ -23,5 +23,5 @@ export interface PowerAuthStorageUtilsIfc {
     remove(key: string, storageType: string): Promise<boolean>
 }
 
-export const NativeStorageUtils = NativeModulesProvider.PowerAuthStorageUtils;
+export const NativeStorageUtils = nativeModule<PowerAuthStorageUtilsIfc>('PowerAuthStorageUtils');
 

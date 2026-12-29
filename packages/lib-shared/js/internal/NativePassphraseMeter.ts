@@ -15,7 +15,7 @@
  */
 
 import { PinTestResult } from '../index'
-import { NativeModulesProvider } from './NativeModulesProvider';
+import { nativeModule } from './NativeModule';
 import { PowerAuthRawPasswordType } from '../model/PowerAuthNativeTypes';
 /**
  * Password interface implemented in the native code.
@@ -30,4 +30,4 @@ export interface PowerAuthPassphraseMeterIfc {
     testPin(pin: PowerAuthRawPasswordType): Promise<PinTestResult>
 }
 
-export const NativePassphraseMeter = NativeModulesProvider.PowerAuthPassphraseMeter;
+export const NativePassphraseMeter = nativeModule<PowerAuthPassphraseMeterIfc>('PowerAuthPassphraseMeter');

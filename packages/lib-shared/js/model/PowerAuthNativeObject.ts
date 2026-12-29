@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { NativeModulesProvider } from "../internal/NativeModulesProvider"
+import { nativeModule } from "../internal/NativeModule"
 
 /**
  * Low level interface provided by native PowerAuthObjectRegister.
@@ -34,4 +34,4 @@ export interface PowerAuthNativeObject {
     releaseNativeObject(objectId: string): Promise<void>
 }
 
-export const PowerAuthNativeObject = NativeModulesProvider.PowerAuthObjectRegister as PowerAuthNativeObject
+export const PowerAuthNativeObject = nativeModule<PowerAuthNativeObject>("PowerAuthObjectRegister")

@@ -21,7 +21,7 @@ public interface ReadableArray {
 
   public fun getMap(index: Int): ReadableMap
 
-  public fun getString(index: Int): String
+  public fun getString(index: Int): String?
 
   public fun getType(index: Int): ReadableType
 

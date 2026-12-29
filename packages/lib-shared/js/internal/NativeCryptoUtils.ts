@@ -1,4 +1,4 @@
-import { NativeModulesProvider } from './NativeModulesProvider';
+import { nativeModule } from './NativeModule';
 import { Base64String } from "../PowerAuthCryptoUtils";
 
 export interface PowerAuthCryptoUtilsIfc {
@@ -6,4 +6,4 @@ export interface PowerAuthCryptoUtilsIfc {
     randomBytes(length: number): Promise<Base64String>
 }
 
-export const NativeCryptoUtils = NativeModulesProvider.PowerAuthCryptoUtils;
+export const NativeCryptoUtils = nativeModule<PowerAuthCryptoUtilsIfc>('PowerAuthCryptoUtils');

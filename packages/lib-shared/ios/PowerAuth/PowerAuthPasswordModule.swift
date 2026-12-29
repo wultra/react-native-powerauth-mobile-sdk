@@ -17,112 +17,82 @@
 import Foundation
 import PowerAuth2
 
-@objc(PowerAuthPasswordModule)
-public final class PowerAuthPasswordModule: PAJSModule {
+final class PowerAuthPasswordModule: PAJSModule {
 
-    @objc(initialize:ownerId:autoreleaseTime:resolve:reject:)
-    func initialize(_ destroyAfterUse: Bool, ownerId: Any?, autoreleaseTime: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        let powerAuthInstanceId = ownerId as? String
-        // If owning PowerAuth instance is specified, then make sure it still exists
-        if let powerAuthInstanceId = powerAuthInstanceId, !objectRegister.containsObject(withId: powerAuthInstanceId) {
-            reject(PAJSErrorCode.instanceNotConfigured, "PowerAuth instance is not configured", nil)
-            return
+    private let objectRegister: PowerAuthObjectRegister
+
+    init(objectRegister: PowerAuthObjectRegister) {
+        self.objectRegister = objectRegister
+    }
+
+    func call(_ method: String, _ args: PAJSArguments, _ promise: PAJSPromise) throws {
+        switch method {
+        case "initialize":
+            promise.resolve(try initialize(destroyOnUse: args.required(0), ownerId: args.optional(1), autoreleaseTime: args.required(2)))
+        case "clear":
+            try password(args.required(0)).clear()
+            promise.resolve(nil)
+        case "length":
+            promise.resolve(try password(args.required(0)).length())
+        case "isEqual":
+            promise.resolve(try password(args.required(0)).isEqual(to: password(args.required(1))))
+        case "addCharacter":
+            let password = try password(args.required(0))
+            _ = password.addCharacter(try codePoint(args.required(1)))
+            promise.resolve(password.length())
+        case "insertCharacter":
+            let password = try password(args.required(0))
+            _ = password.insertCharacter(try codePoint(args.required(1)), at: try position(args.required(2), below: password.length() + 1))
+            promise.resolve(password.length())
+        case "removeCharacter":
+            let password = try password(args.required(0))
+            _ = password.removeCharacter(at: try position(args.required(1), below: password.length()))
+            promise.resolve(password.length())
+        case "removeLastCharacter":
+            let password = try password(args.required(0))
+            _ = password.removeLastCharacter()
+            promise.resolve(password.length())
+        default:
+            throw PAJSError.unknownMethod(method)
         }
-        let releaseTime = PAJS.timeInterval(autoreleaseTime, defaultValue: PAJSConstants.passwordKeyKeepAliveTime)
-        // Now create and register a new password object
-        let policies: [PAJSReleasePolicy] = destroyAfterUse
+    }
+
+    private func initialize(destroyOnUse: Bool, ownerId: String?, autoreleaseTime: Double) throws -> String {
+        // If owning PowerAuth instance is specified, then make sure it still exists
+        if let ownerId = ownerId, !objectRegister.containsObject(withId: ownerId) {
+            throw PAJSError(PAJSErrorCode.instanceNotConfigured, "PowerAuth instance is not configured")
+        }
+        #if DEBUG
+        // Tests can shorten the interval.
+        let maximum = Double(PAJSConstants.passwordKeyKeepAliveTime)
+        let releaseTime = Int(autoreleaseTime > 0 ? min(autoreleaseTime, maximum) : maximum)
+        #else
+        let releaseTime = PAJSConstants.passwordKeyKeepAliveTime
+        #endif
+        let policies: [PAJSReleasePolicy] = destroyOnUse
             ? [.keepAlive(releaseTime), .afterUse(1)]
             : [.keepAlive(releaseTime)]
-        resolve(objectRegister.register(PowerAuthMutablePassword(), tag: powerAuthInstanceId, policies: policies))
+        return objectRegister.register(PowerAuthMutablePassword(), tag: ownerId, policies: policies)
     }
 
-    @objc(clear:resolve:reject:)
-    func clear(_ objectId: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withPassword(objectId, reject: reject) { password in
-            password.clear()
-            resolve(nil)
+    private func password(_ objectId: String) throws -> PowerAuthMutablePassword {
+        guard let password = objectRegister.touchObject(withId: objectId, as: PowerAuthMutablePassword.self) else {
+            throw PAJSError(PAJSErrorCode.invalidNativeObject, "Password object is no longer valid")
         }
+        return password
     }
 
-    @objc(length:resolve:reject:)
-    func length(_ objectId: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withPassword(objectId, reject: reject) { password in
-            resolve(password.length())
+    private func codePoint(_ value: UInt32) throws -> UInt32 {
+        guard value <= PAJSConstants.codePointMax else {
+            throw PAJSError.wrongParameter("CodePoint is too big")
         }
+        return value
     }
 
-    @objc(isEqual:id2:resolve:reject:)
-    func isEqual(_ id1: Any?, id2: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withPassword(id1, reject: reject) { password1 in
-            withPassword(id2, reject: reject) { password2 in
-                resolve(password1.isEqual(to: password2))
-            }
+    private func position(_ value: UInt, below limit: UInt) throws -> UInt {
+        guard value < limit else {
+            throw PAJSError.wrongParameter("Position is out of range")
         }
-    }
-
-    @objc(addCharacter:character:resolve:reject:)
-    func addCharacter(_ objectId: Any?, character: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withPassword(objectId, character: character, reject: reject) { password, character in
-            _ = password.addCharacter(character)
-            resolve(password.length())
-        }
-    }
-
-    @objc(insertCharacter:character:position:resolve:reject:)
-    func insertCharacter(_ objectId: Any?, character: Any?, position: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withPassword(objectId, character: character, reject: reject) { password, character in
-            let position = (position as? NSNumber)?.intValue ?? 0
-            if position >= 0 && UInt(position) <= password.length() {
-                _ = password.insertCharacter(character, at: UInt(position))
-                resolve(password.length())
-            } else {
-                reject(PAJSErrorCode.wrongParameter, "Position is out of range", nil)
-            }
-        }
-    }
-
-    @objc(removeCharacter:position:resolve:reject:)
-    func removeCharacter(_ objectId: Any?, position: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withPassword(objectId, reject: reject) { password in
-            let position = (position as? NSNumber)?.intValue ?? 0
-            if position >= 0 && UInt(position) < password.length() {
-                _ = password.removeCharacter(at: UInt(position))
-                resolve(password.length())
-            } else {
-                reject(PAJSErrorCode.wrongParameter, "Position is out of range", nil)
-            }
-        }
-    }
-
-    @objc(removeLastCharacter:resolve:reject:)
-    func removeLastCharacter(_ objectId: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withPassword(objectId, reject: reject) { password in
-            _ = password.removeLastCharacter()
-            resolve(password.length())
-        }
-    }
-
-    // MARK: - Private interface
-
-    private func withPassword(_ passwordId: Any?, reject: PAJSRejectBlock, action: (PowerAuthMutablePassword) -> Void) {
-        guard let password = objectRegister.touchObject(withId: passwordId, as: PowerAuthMutablePassword.self) else {
-            reject(PAJSErrorCode.invalidNativeObject, "Password object is no longer valid", nil)
-            return
-        }
-        action(password)
-    }
-
-    private func withPassword(_ passwordId: Any?, character: Any?, reject: PAJSRejectBlock, action: (PowerAuthMutablePassword, UInt32) -> Void) {
-        guard let codePoint = (character as? NSNumber)?.uint32Value else {
-            reject(PAJSErrorCode.wrongParameter, "Empty or invalid character object", nil)
-            return
-        }
-        guard codePoint <= PAJSConstants.codePointMax else {
-            reject(PAJSErrorCode.wrongParameter, "CodePoint is too big", nil)
-            return
-        }
-        withPassword(passwordId, reject: reject) { password in
-            action(password, codePoint)
-        }
+        return value
     }
 }

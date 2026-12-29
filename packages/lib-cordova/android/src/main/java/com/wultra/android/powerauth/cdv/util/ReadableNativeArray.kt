@@ -18,6 +18,7 @@ open class ReadableNativeArray(srcList: List<Any?>) : ReadableArray {
     constructor(jsonArray: JSONArray) : this(jsonArray.toList())
 
     override fun getArray(index: Int): ReadableArray {
+        @Suppress("UNCHECKED_CAST")
         return ReadableNativeArray(list[index] as List<Any?>)
     }
 
@@ -26,11 +27,11 @@ open class ReadableNativeArray(srcList: List<Any?>) : ReadableArray {
     }
 
     override fun getDouble(index: Int): Double {
-        return list[index] as Double
+        return (list[index] as Number).toDouble()
     }
 
     override fun getDynamic(index: Int): Dynamic {
-        return list[index] as Dynamic
+        return NativeDynamic(list[index])
     }
 
     override fun getInt(index: Int): Int {
@@ -38,7 +39,7 @@ open class ReadableNativeArray(srcList: List<Any?>) : ReadableArray {
     }
 
     override fun getLong(index: Int): Long {
-        return list[index] as Long
+        return (list[index] as Number).toLong()
     }
 
     override fun getMap(index: Int): ReadableMap {
@@ -46,8 +47,8 @@ open class ReadableNativeArray(srcList: List<Any?>) : ReadableArray {
         return ReadableNativeMap(list[index] as Map<String, Any?>)
     }
 
-    override fun getString(index: Int): String {
-        return list[index] as String
+    override fun getString(index: Int): String? {
+        return list[index] as String?
     }
 
     override fun getType(index: Int): ReadableType {

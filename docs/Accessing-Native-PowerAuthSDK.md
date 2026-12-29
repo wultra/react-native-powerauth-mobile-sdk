@@ -4,7 +4,7 @@
 __This feature is not available for Cordova.__
 <!-- end -->
 
-If you need to access the native PowerAuthSDK object (created in the JS/TS code) from Java/Kotlin or Objective-C/Swift, you can use the following snippets.
+If you need to access the native PowerAuthSDK object (created in the JS/TS code) from Swift or Kotlin/Java, you can use the following snippets.
 
 <!-- begin box info -->
 Consider consultation with our technical support when accessing the native object. This technique should be used rarely and only for limited purposes as it might lead to unexpected behavior.
@@ -12,25 +12,29 @@ Consider consultation with our technical support when accessing the native objec
 
 ## iOS
 
-To access the native `PowerAuthSDK` object on iOS, use the `LiftPowerAuthSdk` helper method.
+To access the native `PowerAuthSDK` object on iOS, call the `liftPowerAuthSdk` function in your native module. Declare the `moduleRegistry` property, and React Native will set it for you.
 
 ```swift
 import PowerAuth2
+import React
 import ReactNativePowerauthMobileSdk
 
-let sdk: PowerAuthSDK? = LiftPowerAuthSdk("myPowerauthInstance", bridge)
-```
+@objc(MyModule)
+final class MyModule: NSObject {
 
-```objc
-#import "LiftPowerAuthSdk.h"
+    // Injected by React Native.
+    @objc weak var moduleRegistry: RCTModuleRegistry?
 
-// The `bridge` (of type `RCTBridge`) availability depends on the place, where you're trying to access the PowerAuthSDK object.
-// For example, you can access it in the AppDelegate that implements `RCTAppDelegate` or as property of an `RCTBridgeModule`.
-PowerAuthSDK * sdk = LiftPowerAuthSdk(@"myPowerauthInstance", bridge);
-if (sdk) {
-    // Do something with the native instance
+    @objc func doSomething() {
+        guard let sdk = liftPowerAuthSdk("myPowerauthInstance", moduleRegistry) else {
+            return // The instance is not configured
+        }
+        // Do something with the native instance
+    }
 }
 ```
+
+The function is available only in Swift. If your native module is written in Objective-C, add a Swift class to your project that calls it.
 
 ## Android
 

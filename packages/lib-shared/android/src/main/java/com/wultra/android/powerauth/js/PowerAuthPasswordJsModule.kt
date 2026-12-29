@@ -17,22 +17,16 @@ package com.wultra.android.powerauth.js
 
 import com.wultra.android.powerauth.bridge.Dynamic
 import com.wultra.android.powerauth.bridge.Promise
-import com.wultra.android.powerauth.bridge.JsApiMethod
 import com.wultra.android.powerauth.bridge.ReadableMap
 import com.wultra.android.powerauth.bridge.ReadableType
-import com.wultra.android.powerauth.bridge.BuildConfig
 
 import io.getlime.security.powerauth.core.Password
 import java.util.Arrays
 import kotlin.math.min
 
-class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) : BaseJavaJsModule {
-    override fun getName(): String {
-        return "PowerAuthPassword"
-    }
+class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) {
 
     // JavaScript methods
-    @JsApiMethod
     fun initialize(
         destroyOnUse: Boolean,
         ownerId: String?,
@@ -63,7 +57,6 @@ class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) : 
         promise.resolve(objectRegister.registerObject(instance, ownerId, releasePolicies))
     }
 
-    @JsApiMethod
     fun clear(objectId: String, promise: Promise) {
         withPassword(objectId, promise, action { password: Password ->
             password.clear()
@@ -71,14 +64,12 @@ class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) : 
         })
     }
 
-    @JsApiMethod
     fun length(objectId: String, promise: Promise) {
         withPassword(objectId, promise, action { password: Password ->
             promise.resolve(password.length())
         })
     }
 
-    @JsApiMethod
     fun isEqual(id1: String, id2: String, promise: Promise) {
         withPassword(id1, promise, action { p1: Password ->
             withPassword(id2, promise, action { p2: Password? ->
@@ -87,7 +78,6 @@ class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) : 
         })
     }
 
-    @JsApiMethod
     fun addCharacter(objectId: String, character: Int, promise: Promise) {
         withPassword(
             objectId,
@@ -99,7 +89,6 @@ class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) : 
             })
     }
 
-    @JsApiMethod
     fun insertCharacter(objectId: String, character: Int, position: Int, promise: Promise) {
         withPassword(
             objectId,
@@ -115,7 +104,6 @@ class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) : 
             })
     }
 
-    @JsApiMethod
     fun removeCharacter(objectId: String, position: Int, promise: Promise) {
         withPassword(objectId, promise, action { password: Password ->
             if (position >= 0 && position < password.length()) {
@@ -127,7 +115,6 @@ class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) : 
         })
     }
 
-    @JsApiMethod
     fun removeLastCharacter(objectId: String, promise: Promise) {
         withPassword(objectId, promise, action { password: Password ->
             password.removeLastCharacter()

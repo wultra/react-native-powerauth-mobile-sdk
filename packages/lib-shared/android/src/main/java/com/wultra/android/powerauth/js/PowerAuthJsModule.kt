@@ -16,7 +16,6 @@
 package com.wultra.android.powerauth.js
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -40,7 +39,7 @@ class PowerAuthJsModule(
     private val activityProvider: ActivityProvider,
     private val objectRegister: ObjectRegisterJs,
     private val passwordModule: PowerAuthPasswordJsModule
-) : BaseJavaJsModule, ActivityAwareModule {
+) {
 
     private val configurationLock = Any()
 
@@ -49,16 +48,6 @@ class PowerAuthJsModule(
         data.oldPassword.destroy()
     }
 
-    // React integration
-    override fun getName(): String {
-        return "PowerAuth"
-    }
-
-    override fun getCurrentActivity(): Activity {
-        return activityProvider.getActivity()
-    }
-
-    @JsApiMethod
     fun isConfigured(instanceId: String, promise: Promise) {
         try {
             promise.resolve(getPowerAuthInstance(instanceId) != null)
@@ -67,7 +56,6 @@ class PowerAuthJsModule(
         }
     }
 
-    @JsApiMethod
     fun cleanupInstanceData(
         instanceId: String,
         configuration: ReadableMap,
@@ -94,42 +82,36 @@ class PowerAuthJsModule(
         }
     }
 
-    @JsApiMethod
     fun getConfiguration(instanceId: String, promise: Promise) {
         usePowerAuth(instanceId, promise, powerAuthBlock { sdk ->
             promise.resolve(powerAuthConfigurationToMap(sdk.configuration))
         })
     }
 
-    @JsApiMethod
     fun getCurrentAlgorithm(instanceId: String, promise: Promise) {
         usePowerAuth(instanceId, promise, powerAuthBlock { sdk ->
             promise.resolve(powerAuthAlgorithmToString(sdk.currentAlgorithm))
         })
     }
 
-    @JsApiMethod
     fun getClientConfiguration(instanceId: String, promise: Promise) {
         usePowerAuth(instanceId, promise, powerAuthBlock { sdk ->
             promise.resolve(powerAuthClientConfigurationToMap(sdk.clientConfiguration))
         })
     }
 
-    @JsApiMethod
     fun getBiometryConfiguration(instanceId: String, promise: Promise) {
         usePowerAuth(instanceId, promise, powerAuthBlock { sdk ->
             promise.resolve(powerAuthBiometricConfigurationToMap(sdk.biometricConfiguration))
         })
     }
 
-    @JsApiMethod
     fun getKeychainConfiguration(instanceId: String, promise: Promise) {
         usePowerAuth(instanceId, promise, powerAuthBlock { sdk ->
             promise.resolve(powerAuthKeychainConfigurationToMap(sdk.keychainConfiguration))
         })
     }
 
-    @JsApiMethod
     fun getSharingConfiguration(instanceId: String, promise: Promise) {
         usePowerAuth(instanceId, promise, powerAuthBlock {
             promise.resolve(null)
@@ -137,7 +119,6 @@ class PowerAuthJsModule(
     }
 
     @Suppress("UNUSED_PARAMETER")
-    @JsApiMethod
     fun configure(
         instanceId: String,
         configuration: ReadableMap,
@@ -178,19 +159,17 @@ class PowerAuthJsModule(
         }
     }
 
-    @JsApiMethod
     fun deconfigure(instanceId: String, promise: Promise) {
         synchronized(configurationLock) {
             try {
                 unregisterPowerAuthInstance(instanceId)
-                promise.resolve(null)
+                promise.resolve(true)
             } catch (e: PowerAuthErrorException) {
                 Errors.rejectPromise(promise, e)
             }
         }
     }
 
-    @JsApiMethod
     fun hasValidActivation(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -199,7 +178,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun canStartActivation(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -208,7 +186,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun hasPendingActivation(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -217,7 +194,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun activationIdentifier(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -226,7 +202,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun activationFingerprint(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -236,13 +211,11 @@ class PowerAuthJsModule(
     }
 
     @Suppress("UNUSED_PARAMETER")
-    @JsApiMethod
     fun getExternalPendingOperation(instanceId: String, promise: Promise) {
         // // Not supported on Android
         promise.resolve(null)
     }
 
-    @JsApiMethod
     fun fetchActivationStatus(instanceId: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -272,21 +245,18 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun hasProtocolUpgradeAvailable(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             promise.resolve(sdk.hasProtocolUpgradeAvailable())
         })
     }
 
-    @JsApiMethod
     fun hasPendingProtocolUpgrade(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             promise.resolve(sdk.hasPendingProtocolUpgrade())
         })
     }
 
-    @JsApiMethod
     fun startProtocolUpgrade(
         instanceId: String,
         password: Dynamic?,
@@ -296,7 +266,7 @@ class PowerAuthJsModule(
         val context = this.context
         this.usePowerAuthOnMainThread(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             val biometricPrompt = if (upgradeBiometry) {
-                val fragmentActivity = getCurrentActivity() as FragmentActivity?
+                val fragmentActivity = activityProvider.getActivity() as FragmentActivity?
                     ?: throw IllegalStateException("Current fragment activity is not available")
                 PowerAuthBiometricPrompt.noPromptForBiometricKeySetup(fragmentActivity)
             } else {
@@ -336,7 +306,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun createActivation(instanceId: String, activation: ReadableMap, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -448,7 +417,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun persistActivation(instanceId: String, authMap: ReadableMap, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuthOnMainThread(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
@@ -494,7 +462,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun removeActivationWithAuthentication(
         instanceId: String,
         authMap: ReadableMap,
@@ -522,7 +489,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun removeActivationLocal(instanceId: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -537,7 +503,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun authenticationHeaderForRequestWithParams(
         instanceId: String,
         authMap: ReadableMap,
@@ -564,7 +529,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun authenticationHeaderForRequestWithBody(
         instanceId: String,
         authMap: ReadableMap,
@@ -591,7 +555,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun offlineAuthenticationCode(
         instanceId: String,
         authMap: ReadableMap,
@@ -633,7 +596,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun verifyServerSignedData(
         instanceId: String,
         data: String,
@@ -665,7 +627,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun verifyDigitalSignature(
         instanceId: String,
         signature: String,
@@ -687,7 +648,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun calculateDigitalSignature(
         instanceId: String,
         authMap: ReadableMap,
@@ -719,7 +679,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun exportDevicePublicKeys(instanceId: String, format: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk ->
             val nativeFormat = when (format) {
@@ -750,7 +709,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun verifyJwsSignature(
         instanceId: String,
         signature: String,
@@ -770,7 +728,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun calculateJwsSignature(
         instanceId: String,
         authMap: ReadableMap,
@@ -806,7 +763,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun createCertificateSigningRequest(
         instanceId: String,
         authMap: ReadableMap,
@@ -838,7 +794,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun unsafeChangePassword(
         instanceId: String,
         oldPassword: Dynamic?,
@@ -852,46 +807,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
-    fun changePassword(
-        instanceId: String,
-        oldPassword: Dynamic?,
-        newPassword: Dynamic?,
-        promise: Promise
-    ) {
-        val context = this.context
-        this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk ->
-            val coreOldPassword = passwordModule.usePasswordCopy(oldPassword)
-            val coreNewPassword = try {
-                passwordModule.usePasswordCopy(newPassword)
-            } catch (t: Throwable) {
-                coreOldPassword.destroy()
-                throw t
-            }
-            val clear = {
-                coreOldPassword.destroy()
-                coreNewPassword.destroy()
-            }
-            try {
-                sdk.changePassword(context, coreOldPassword, coreNewPassword, object : IChangePasswordListener {
-                    override fun onPasswordChangeSucceed() {
-                        clear()
-                        promise.resolve(null)
-                    }
-
-                    override fun onPasswordChangeFailed(t: Throwable) {
-                        clear()
-                        Errors.rejectPromise(promise, t)
-                    }
-                })
-            } catch (t: Throwable) {
-                clear()
-                throw t
-            }
-        })
-    }
-
-    @JsApiMethod
     fun beginPasswordChange(
         instanceId: String,
         oldPassword: Dynamic?,
@@ -950,7 +865,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun finishPasswordChange(
         instanceId: String,
         newPassword: Dynamic?,
@@ -1001,7 +915,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun addBiometryFactor(
         instanceId: String,
         password: Dynamic?,
@@ -1011,7 +924,7 @@ class PowerAuthJsModule(
         val context: Context = this.context
         this.usePowerAuthOnMainThread(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             try {
-                val fragmentActivity = getCurrentActivity() as FragmentActivity?
+                val fragmentActivity = activityProvider.getActivity() as FragmentActivity?
                     ?: throw IllegalStateException("Current fragment activity is not available")
                 val biometricPrompt = buildBiometricPrompt(
                     fragmentActivity,
@@ -1046,7 +959,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun hasBiometryFactor(instanceId: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1060,7 +972,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun removeBiometryFactor(instanceId: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
@@ -1077,7 +988,6 @@ class PowerAuthJsModule(
     }
 
     @Suppress("UNUSED_PARAMETER")
-    @JsApiMethod
     fun getBiometryInfo(instanceId: String?, promise: Promise) {
         val isAvailable: Boolean = BiometricAuthentication.isBiometricAuthenticationAvailable(
             this.context
@@ -1104,21 +1014,18 @@ class PowerAuthJsModule(
         promise.resolve(map)
     }
 
-    @JsApiMethod
     fun getBiometricStatus(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             promise.resolve(getBiometricStatusMap(sdk.getBiometricStatus(context)))
         })
     }
 
-    @JsApiMethod
     fun isAuthenticationWithBiometricsAvailable(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             promise.resolve(sdk.isAuthenticationWithBiometricsAvailable(context))
         })
     }
 
-    @JsApiMethod
     fun fetchEncryptionKey(instanceId: String, authMap: ReadableMap, index: Int, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1152,7 +1059,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun fetchSecureVaultKey(
         instanceId: String,
         authMap: ReadableMap,
@@ -1193,7 +1099,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun deriveSecureVaultKey(objectId: String, index: Double, keySize: Int, promise: Promise) {
         try {
             // Index/keySize bounds are validated in PowerAuthSecureVaultKey.deriveKey (JS), matching Flutter.
@@ -1225,7 +1130,6 @@ class PowerAuthJsModule(
         }
     }
 
-    @JsApiMethod
     fun signDataWithDevicePrivateKey(
         instanceId: String,
         authMap: ReadableMap,
@@ -1266,7 +1170,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun validatePassword(instanceId: String, password: Dynamic?, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
@@ -1291,7 +1194,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun authenticateWithBiometry(
         instanceId: String,
         prompt: ReadableMap?,
@@ -1302,7 +1204,7 @@ class PowerAuthJsModule(
         this.usePowerAuthOnMainThread(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 try {
-                    val fragmentActivity = getCurrentActivity() as FragmentActivity?
+                    val fragmentActivity = activityProvider.getActivity() as FragmentActivity?
                         ?: throw WrapperException(
                             Errors.EC_REACT_NATIVE_ERROR,
                             "Current fragment activity is not available"
@@ -1384,7 +1286,6 @@ class PowerAuthJsModule(
     }
 
     // TOKEN BASED AUTHENTICATION
-    @JsApiMethod
     fun requestAccessToken(
         instanceId: String,
         tokenName: String,
@@ -1418,7 +1319,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun removeAccessToken(instanceId: String, tokenName: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1437,7 +1337,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun getLocalToken(instanceId: String, tokenName: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1458,7 +1357,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun hasLocalToken(instanceId: String, tokenName: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1468,7 +1366,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun removeLocalToken(instanceId: String, tokenName: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1479,7 +1376,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun removeAllLocalTokens(instanceId: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1490,7 +1386,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun generateAuthenticationHeaderForToken(instanceId: String, tokenName: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1509,7 +1404,6 @@ class PowerAuthJsModule(
     }
 
     // ACTIVATION CODE UTIL METHODS
-    @JsApiMethod
     fun parseActivationCode(activationCode: String, promise: Promise) {
         val ac: ActivationCode? = ActivationCodeUtil.parseFromActivationCode(activationCode)
         if (ac != null) {
@@ -1524,17 +1418,14 @@ class PowerAuthJsModule(
         }
     }
 
-    @JsApiMethod
     fun validateActivationCode(activationCode: String, promise: Promise) {
         promise.resolve(ActivationCodeUtil.validateActivationCode(activationCode))
     }
 
-    @JsApiMethod
     fun validateTypedCharacter(character: Int, promise: Promise) {
         promise.resolve(ActivationCodeUtil.validateTypedCharacter(character))
     }
 
-    @JsApiMethod
     fun correctTypedCharacter(character: Int, promise: Promise) {
         val corrected: Int = ActivationCodeUtil.validateAndCorrectTypedCharacter(character)
         if (corrected == 0) {
@@ -1544,7 +1435,6 @@ class PowerAuthJsModule(
         }
     }
 
-    @JsApiMethod
     fun getEnvironmentInfo(promise: Promise) {
 
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -1573,7 +1463,6 @@ class PowerAuthJsModule(
         promise.resolve(map)
     }
 
-    @JsApiMethod
     fun isTimeSynchronized(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -1587,7 +1476,6 @@ class PowerAuthJsModule(
         promise.resolve(value.toDouble())
     }
 
-    @JsApiMethod
     fun localTimeAdjustment(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -1596,7 +1484,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun localTimeAdjustmentPrecision(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -1605,7 +1492,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun currentTime(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -1614,7 +1500,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun resetTimeSynchronization(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -1624,7 +1509,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun synchronizeTime(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -1642,7 +1526,6 @@ class PowerAuthJsModule(
 
     // USER INFO
 
-    @JsApiMethod
     fun fetchUserInfo(instanceId: String, promise: Promise) {
         val context: Context = this.context
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
@@ -1660,7 +1543,6 @@ class PowerAuthJsModule(
         })
     }
 
-    @JsApiMethod
     fun getLastFetchedUserInfo(instanceId: String, promise: Promise) {
         this.usePowerAuth(instanceId, promise, object : PowerAuthBlock {
             override fun run(sdk: PowerAuthSDK) {
@@ -1706,7 +1588,7 @@ class PowerAuthJsModule(
             forPersist &&
             useBiometry
         ) {
-            val fragmentActivity = getCurrentActivity() as FragmentActivity?
+            val fragmentActivity = activityProvider.getActivity() as FragmentActivity?
                 ?: throw WrapperException(
                     Errors.EC_REACT_NATIVE_ERROR,
                     "Current fragment activity is not available"

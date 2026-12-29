@@ -36,13 +36,11 @@ export class PowerAuth_BiometryTests extends TestWithActivation {
     }
 
     provideCustomConfig(): CustomConfig {
-        if (this.context.testName?.startsWith('androidTestCreateActivation')) {
-            const biometryConfiguration = new PowerAuthBiometryConfiguration()
-            biometryConfiguration.authenticateOnBiometricKeySetup =
-                this.context.testName === 'androidTestCreateActivationRequiresSetupPrompt'
-            return { biometryConfiguration }
-        }
-        return {}
+        const biometryConfiguration = new PowerAuthBiometryConfiguration()
+        biometryConfiguration.authenticateOnBiometricKeySetup =
+            this.context.testName === 'androidTestCreateActivationRequiresSetupPrompt' ||
+            this.context.testName === 'testAddRemoveBiometryFactor'
+        return { biometryConfiguration }
     }
 
     async beforeEach(): Promise<void> {

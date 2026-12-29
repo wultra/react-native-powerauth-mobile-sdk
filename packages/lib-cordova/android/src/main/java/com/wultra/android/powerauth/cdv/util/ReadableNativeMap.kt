@@ -1,10 +1,7 @@
 package com.wultra.android.powerauth.cdv.util
 
-import com.wultra.android.powerauth.bridge.toDynamic
-import com.wultra.android.powerauth.bridge.toMap
 import com.wultra.android.powerauth.bridge.toReadableType
 import java.util.HashMap
-import org.json.JSONObject
 
 /**
  * Cordova implementation of readable map.
@@ -16,8 +13,6 @@ open class ReadableNativeMap(srcMap: Map<String, Any?>) : ReadableMap {
     protected val _mutableMap = srcMap.toMutableMap()
     protected val map: Map<String, Any?> = _mutableMap
 
-    constructor(jsonObj: JSONObject) : this(jsonObj.toMap())
-
     override val entryIterator: Iterator<Map.Entry<String, Any>>
         get() = map.filter { entry -> entry.value == null }
             .map { 
@@ -28,6 +23,7 @@ open class ReadableNativeMap(srcMap: Map<String, Any?>) : ReadableMap {
 
     override fun getArray(name: String): ReadableArray? {
         return map[name]?.let {
+            @Suppress("UNCHECKED_CAST")
             ReadableNativeArray(it as List<Any?>)
         }
     }
@@ -37,18 +33,11 @@ open class ReadableNativeMap(srcMap: Map<String, Any?>) : ReadableMap {
     }
 
     override fun getDouble(name: String): Double {
-        // we do this, because cordova is working differently with numbers than react-native
-        val value = map[name]
-        return value as? Double ?: let {
-            if (value is Long) return value.toDouble()
-            if (value is Int) return value.toDouble()
-            @Suppress("KotlinConstantConditions")
-            return value as Double // as a fallback, just let it throw exception as it would do by default
-        }
+        return (map[name] as Number).toDouble()
     }
 
     override fun getDynamic(name: String): Dynamic {
-        return map[name].toDynamic()
+        return NativeDynamic(map[name])
     }
 
     override fun getInt(name: String): Int {
@@ -56,7 +45,7 @@ open class ReadableNativeMap(srcMap: Map<String, Any?>) : ReadableMap {
     }
 
     override fun getLong(name: String): Long {
-        return map[name] as Long
+        return (map[name] as Number).toLong()
     }
 
     override fun getMap(name: String): ReadableMap? {
@@ -71,7 +60,7 @@ open class ReadableNativeMap(srcMap: Map<String, Any?>) : ReadableMap {
     }
 
     override fun getType(name: String): ReadableType {
-        return map[name]?.toReadableType() ?: ReadableType.Null
+        return map[name].toReadableType()
     }
 
     override fun hasKey(name: String): Boolean {

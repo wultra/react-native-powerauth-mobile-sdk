@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { NativeModulesProvider } from "./NativeModulesProvider"
+import { nativeModule } from "./NativeModule"
 import { PowerAuthEncryptedRequest } from "../model/PowerAuthEncryptor"
 
 /** Encryptor interface implemented by the native bridge. */
@@ -35,4 +35,4 @@ export interface PowerAuthEncryptorIfc {
     decryptResponse(encryptorId: string, responseBodyBase64: string): Promise<string>
 }
 
-export const NativeEncryptor = NativeModulesProvider.PowerAuthEncryptor;
+export const NativeEncryptor = nativeModule<PowerAuthEncryptorIfc>("PowerAuthEncryptor");

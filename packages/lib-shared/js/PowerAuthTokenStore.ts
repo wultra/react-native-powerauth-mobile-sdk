@@ -81,7 +81,8 @@ export class PowerAuthTokenStore {
      * @returns PowerAuth token with already generated header
      */
     async requestAccessToken(tokenName: string, authentication: PowerAuthAuthentication): Promise<PowerAuthToken> {
-        return NativeWrapper.thisCall("requestAccessToken", this.instanceId, tokenName, await resolveAuthentication(this.instanceId, authentication));
+        const resolved = await resolveAuthentication(this.instanceId, authentication);
+        return NativeWrapper.thisCall("requestAccessToken", this.instanceId, tokenName, await resolved.toRawAuthentication());
     }
 
     /**

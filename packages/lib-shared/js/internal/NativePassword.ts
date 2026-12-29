@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { NativeModulesProvider } from "./NativeModulesProvider"
+import { nativeModule } from "./NativeModule"
 
 /**
  * Password interface implemented in the native code.
@@ -78,4 +78,4 @@ export interface PowerAuthPasswordIfc {
     removeLastCharacter(objectId: string): Promise<number>
 }
 
-export const NativePassword = NativeModulesProvider.PowerAuthPassword as PowerAuthPasswordIfc
+export const NativePassword = nativeModule<PowerAuthPasswordIfc>("PowerAuthPassword")

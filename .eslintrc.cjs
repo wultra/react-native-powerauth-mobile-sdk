@@ -12,9 +12,6 @@ module.exports = {
   overrides: [
     {
       files: [
-        'packages/lib-cordova/src/internal/NativeCordovaModule.ts',
-        'packages/lib-cordova/src/internal/NativeModulesProvider.ts',
-        'packages/lib-cordova/src/internal/NativePowerAuth.ts',
         'packages/lib-cordova/src/internal/Utils.ts',
       ],
       rules: {
@@ -24,8 +21,6 @@ module.exports = {
     {
       files: [
         'packages/lib-shared/js/**/*.ts',
-        'packages/lib-cordova/src/internal/NativeCordovaModule.ts',
-        'packages/lib-cordova/src/internal/NativeModulesProvider.ts',
       ],
       rules: {
         '@typescript-eslint/no-explicit-any': 'off',

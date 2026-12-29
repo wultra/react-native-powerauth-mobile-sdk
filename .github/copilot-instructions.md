@@ -76,35 +76,36 @@ Trace every affected layer when adding or changing a native-backed method:
 
 1. The public TypeScript API in `packages/lib-shared/js/` and its exports in
    `index.ts`.
-2. The shared native interface and invocation through `NativeWrapper` and
-   `NativeModulesProvider`, including the Cordova overrides in
-   `packages/lib-cordova/src/internal/`.
-3. Android's React Native `@ReactMethod` adapter and Cordova `execute` dispatch,
-   both delegating to the shared `*JsModule` implementation.
-4. The shared Swift implementation in `packages/lib-shared/ios/PowerAuth/`,
-   exported to React Native by the `RCT_EXTERN_METHOD` declarations in
-   `packages/lib-rn/ios/PowerAuthBridge/` and to Cordova by the `+Cordova.swift`
-   extensions in `packages/lib-cordova/ios/PowerAuth/`.
+2. The invocation through `NativeWrapper` or `nativeModule()`. Both end in
+   `callNative(module, method, args)`, which is the only function that differs
+   between React Native and Cordova (`internal/NativeBridge.ts`).
+3. The `when` in Android's shared `PowerAuthBridge.kt`, which reads the arguments
+   and calls the `*JsModule` implementation.
+4. The `switch` in the `call` method of the shared Swift module in
+   `packages/lib-shared/ios/PowerAuth/`, which `PowerAuthBridge.swift` selects by
+   the module name.
 
 Keep method names, argument order/types, return shapes, null handling, error
 codes, and promise/callback completion consistent across these layers.
 
 ## Native method routing
 
-- React Native resolves modules through `NativeModules`, for example
-  `NativeModules.PowerAuth` and `NativeModules.PowerAuthPassword`. Android
-  registers modules in `PowerAuthReactPackage`; methods use `@ReactMethod`.
-- Cordova passes a separate plugin name, action name, and positional argument
-  array to `cordova.exec`. For example, the base API uses plugin
-  `PowerAuthModule` with action `configure`. Plugin names must match the
-  `plugin.xml` feature entries, and Android actions must match the plugin's
-  `execute` dispatch and argument readers.
-- iOS Swift methods use explicit `@objc(name:...:resolve:reject:)` selectors.
-  The React Native declarations must repeat each selector and argument type,
-  and the Cordova extensions read positional arguments in declaration order.
-  Cordova iOS returns JSON strings with a `result` envelope for success and an
-  error object for failure; `NativeCordovaModule` unwraps them. Android Cordova
-  returns values directly. Preserve this normalization in the JS adapter.
+- Native code exposes one module named `PowerAuth` with one method,
+  `call(module, method, args)`. Adding a method needs no change in the React
+  Native and Cordova adapters.
+- React Native calls it through `NativeModules.PowerAuth`. The adapters are
+  `PowerAuthReactModule.swift` with its Objective-C declaration, and
+  `PowerAuthModule.kt`.
+- Cordova calls the `call` action of the `PowerAuth` plugin declared in
+  `plugin.xml`. The adapters are `PowerAuthPlugin.swift` and
+  `PowerAuthPlugin.kt`. Both return `{ result: value }` for success and an error
+  object for failure; `NativeBridge.ts` unwraps the result.
+- Arguments are positional. Read them only with `PAJSArguments` on iOS and
+  `JsArguments` on Android, so a missing or wrong-typed argument is rejected with
+  `WRONG_PARAMETER`. An unknown module or method is rejected with
+  `REACT_NATIVE_ERROR`.
+- iOS methods throw errors and the bridge rejects the promise. Android methods
+  still reject most errors in the `*JsModule` classes.
 
 ## Conventions
 
@@ -119,15 +120,12 @@ codes, and promise/callback completion consistent across these layers.
   enum wire values, optional fields, and numeric/string representations read
   by the native implementations. Native object references are opaque IDs;
   preserve ownership and release semantics when passing them across the bridge.
-- iOS bridge implementations are intentionally shared Swift classes derived
-  from each wrapper's `PAJSModule` base class; keep React Native declarations
-  and Cordova extensions as thin adapters and do not fork the implementation.
-  Only the React Native declarations and `LiftPowerAuthSdk.h` use Objective-C.
-  Android business logic similarly belongs in `lib-shared/.../powerauth/js`,
-  with wrapper directories kept as adapters.
+- Native logic belongs in `lib-shared`. Keep the React Native and Cordova
+  adapters thin and do not fork the implementation. The only Objective-C file is
+  the React Native module declaration `PowerAuthReactModule.m`.
 - Preserve native-object lifecycle semantics. Objects derived from
-  `BaseNativeObject` lazily allocate an ID, recover once from
-  `INVALID_NATIVE_OBJECT`, and expose explicit `release()`; `PowerAuth`
+  `NativeObjectHandle` are never recreated: after release or expiration every use
+  reports `INVALID_NATIVE_OBJECT`. They expose explicit `release()`; `PowerAuth`
   instances are cleaned up with `deconfigure()`.
 - Do not log activation material, passwords, possession keys, tokens,
   encryption keys, request signatures, or test environment credentials.

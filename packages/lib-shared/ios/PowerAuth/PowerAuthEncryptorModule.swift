@@ -17,105 +17,78 @@
 import Foundation
 import PowerAuth2
 
-@objc(PowerAuthEncryptorModule)
-public final class PowerAuthEncryptorModule: PAJSModule {
+final class PowerAuthEncryptorModule: PAJSModule {
 
-    @objc(initialize:ownerId:resolve:reject:)
-    func initialize(_ scope: Any?, ownerId: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        let activationScope: Bool
-        switch scope as? String {
-        case "APPLICATION": activationScope = false
-        case "ACTIVATION": activationScope = true
+    private let objectRegister: PowerAuthObjectRegister
+
+    init(objectRegister: PowerAuthObjectRegister) {
+        self.objectRegister = objectRegister
+    }
+
+    func call(_ method: String, _ args: PAJSArguments, _ promise: PAJSPromise) throws {
+        switch method {
+        case "initialize":
+            try initialize(args, promise)
+        case "canEncryptRequest":
+            promise.resolve(try encryptor(args).canEncryptRequest)
+        case "canDecryptResponse":
+            promise.resolve(try encryptor(args).canDecryptResponse)
+        case "encryptRequest":
+            try encryptRequest(args, promise)
+        case "decryptResponse":
+            try decryptResponse(args, promise)
         default:
-            reject(PAJSErrorCode.wrongParameter, "scope parameter is missing or contains invalid value", nil)
-            return
+            throw PAJSError.unknownMethod(method)
         }
-        guard let sdk = objectRegister.powerAuthSdk(ownerId, reject: reject), let ownerId = ownerId as? String else {
-            return
-        }
+    }
+
+    private func initialize(_ args: PAJSArguments, _ promise: PAJSPromise) throws {
+        let scope: String = try args.required(0)
+        let ownerId: String = try args.required(1)
+        let sdk = try objectRegister.powerAuthSdk(ownerId)
         let callback = { (encryptor: PowerAuthEncryptor?, error: Error?) in
-            guard let encryptor = encryptor else {
-                PAJS.processError(error, reject: reject)
-                return
+            promise.complete(encryptor, error) {
+                try self.objectRegister.register($0, ifOwnerMatches: sdk, ownerId: ownerId, policies: [.keepAlive(PAJSConstants.encryptorKeepAliveTime)])
             }
-            let policies: [PAJSReleasePolicy] = [.keepAlive(PAJSConstants.encryptorKeepAliveTime)]
-            guard let objectId = self.objectRegister.register(encryptor, ifOwnerMatches: sdk, ownerId: ownerId, policies: policies) else {
-                reject(PAJSErrorCode.instanceNotConfigured, "PowerAuth instance is no longer configured", nil)
-                return
-            }
-            resolve(objectId)
         }
-        if activationScope {
-            _ = sdk.encryptorForActivationScope(callback: callback)
-        } else {
-            _ = sdk.encryptorForApplicationScope(callback: callback)
+        switch scope {
+        case "APPLICATION": _ = sdk.encryptorForApplicationScope(callback: callback)
+        case "ACTIVATION": _ = sdk.encryptorForActivationScope(callback: callback)
+        default: throw PAJSError.wrongParameter("Invalid encryptor scope: \(scope)")
         }
     }
 
-    @objc(canEncryptRequest:resolve:reject:)
-    func canEncryptRequest(_ encryptorId: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        if let encryptor = touchEncryptor(encryptorId, reject: reject) {
-            resolve(encryptor.canEncryptRequest)
-        }
-    }
-
-    @objc(canDecryptResponse:resolve:reject:)
-    func canDecryptResponse(_ encryptorId: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        if let encryptor = touchEncryptor(encryptorId, reject: reject) {
-            resolve(encryptor.canDecryptResponse)
-        }
-    }
-
-    @objc(encryptRequest:requestBodyBase64:resolve:reject:)
-    func encryptRequest(_ encryptorId: Any?, requestBodyBase64: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
+    private func encryptRequest(_ args: PAJSArguments, _ promise: PAJSPromise) throws {
         var clearBody: Data?
-        if let requestBodyBase64 = requestBodyBase64 {
-            clearBody = PAJS.decodeBase64(requestBodyBase64)
+        if let requestBody: String = try args.optional(1) {
+            clearBody = PAJS.decodeBase64(requestBody)
             if clearBody == nil {
-                reject(PAJSErrorCode.wrongParameter, "Request body is not valid Base64", nil)
-                return
+                throw PAJSError.wrongParameter("Request body is not valid Base64")
             }
         }
-        guard let encryptor = touchEncryptor(encryptorId, reject: reject) else {
-            return
-        }
-        do {
-            let encryptedRequest = try encryptor.encryptRequest(clearBody)
-            resolve([
-                "requestBody": encryptedRequest.requestBody.base64EncodedString(),
-                "requestHeaders": encryptedRequest.requestHeaders.map { ["name": $0.key, "value": $0.value] },
-            ])
-        } catch {
-            PAJS.processError(error, reject: reject)
-        }
+        let encryptedRequest = try encryptor(args).encryptRequest(clearBody)
+        promise.resolve([
+            "requestBody": encryptedRequest.requestBody.base64EncodedString(),
+            "requestHeaders": encryptedRequest.requestHeaders.map { ["name": $0.key, "value": $0.value] },
+        ])
     }
 
-    @objc(decryptResponse:responseBodyBase64:resolve:reject:)
-    func decryptResponse(_ encryptorId: Any?, responseBodyBase64: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        guard let encryptor = touchEncryptor(encryptorId, reject: reject) else {
-            return
+    private func decryptResponse(_ args: PAJSArguments, _ promise: PAJSPromise) throws {
+        let encryptorId: String = try args.required(0)
+        let encryptor = try encryptor(args)
+        // The encryptor can't be used again, even if the decryption fails.
+        defer { objectRegister.releaseObject(withId: encryptorId, as: PowerAuthEncryptor.self) }
+        guard let responseBody = PAJS.decodeBase64(try args.required(1)) else {
+            throw PAJSError.wrongParameter("Response body is not valid Base64")
         }
-        guard let bodyData = PAJS.decodeBase64(responseBodyBase64) else {
-            objectRegister.releaseObject(withId: encryptorId, as: PowerAuthEncryptor.self)
-            reject(PAJSErrorCode.wrongParameter, "Response body is not valid Base64", nil)
-            return
-        }
-        let result = Swift.Result {
-            try encryptor.decryptResponse(PowerAuthEncryptedResponse(responseBody: bodyData)).base64EncodedString()
-        }
-        objectRegister.releaseObject(withId: encryptorId, as: PowerAuthEncryptor.self)
-        switch result {
-        case .success(let clearResponse): resolve(clearResponse)
-        case .failure(let error): PAJS.processError(error, reject: reject)
-        }
+        let clearResponse = try encryptor.decryptResponse(PowerAuthEncryptedResponse(responseBody: responseBody))
+        promise.resolve(clearResponse.base64EncodedString())
     }
 
-    // MARK: - Private
-
-    private func touchEncryptor(_ encryptorId: Any?, reject: PAJSRejectBlock) -> PowerAuthEncryptor? {
-        guard let encryptor = objectRegister.touchObject(withId: encryptorId, as: PowerAuthEncryptor.self) else {
-            reject(PAJSErrorCode.invalidNativeObject, "Encryptor object is no longer valid", nil)
-            return nil
+    /// Returns the encryptor identified by the first argument.
+    private func encryptor(_ args: PAJSArguments) throws -> PowerAuthEncryptor {
+        guard let encryptor = objectRegister.touchObject(withId: try args.required(0), as: PowerAuthEncryptor.self) else {
+            throw PAJSError(PAJSErrorCode.invalidNativeObject, "Encryptor object is no longer valid")
         }
         return encryptor
     }

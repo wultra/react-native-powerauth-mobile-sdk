@@ -15,9 +15,7 @@
  */
 package com.wultra.android.powerauth.js
 
-import android.content.Context
 import com.wultra.android.powerauth.bridge.Arguments
-import com.wultra.android.powerauth.bridge.JsApiMethod
 import com.wultra.android.powerauth.bridge.Promise
 import io.getlime.security.powerauth.core.CoreEncryptedResponse
 import io.getlime.security.powerauth.core.CoreEncryptor
@@ -25,14 +23,8 @@ import io.getlime.security.powerauth.networking.response.IGetEncryptorListener
 import io.getlime.security.powerauth.sdk.PowerAuthSDK
 
 @Suppress("unused", "UNUSED_PARAMETER")
-class PowerAuthEncryptorJsModule(
-    context: Context,
-    private val objectRegister: ObjectRegisterJs
-) : BaseJavaJsModule {
+class PowerAuthEncryptorJsModule(private val objectRegister: ObjectRegisterJs) {
 
-    override fun getName(): String = "PowerAuthEncryptor"
-
-    @JsApiMethod
     fun initialize(scope: String, ownerId: String, promise: Promise) {
         try {
             val activationScope = when (scope) {
@@ -84,17 +76,14 @@ class PowerAuthEncryptorJsModule(
         }
     }
 
-    @JsApiMethod
     fun canEncryptRequest(encryptorId: String, promise: Promise) {
         withEncryptor(encryptorId, promise) { it.canEncryptRequest() }
     }
 
-    @JsApiMethod
     fun canDecryptResponse(encryptorId: String, promise: Promise) {
         withEncryptor(encryptorId, promise) { it.canDecryptResponse() }
     }
 
-    @JsApiMethod
     fun encryptRequest(encryptorId: String, requestBodyBase64: String?, promise: Promise) {
         val clearBody = try {
             requestBodyBase64?.let { DataFormat.BASE64.decodeBytes(it) }
@@ -115,7 +104,6 @@ class PowerAuthEncryptorJsModule(
         }
     }
 
-    @JsApiMethod
     fun decryptResponse(encryptorId: String, responseBodyBase64: String, promise: Promise) {
         withEncryptor(encryptorId, promise, destroyAfter = true) { encryptor ->
             val bodyData = DataFormat.BASE64.decodeBytes(responseBodyBase64) ?: ByteArray(0)

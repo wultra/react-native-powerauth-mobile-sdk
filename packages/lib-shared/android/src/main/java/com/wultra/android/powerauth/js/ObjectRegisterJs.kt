@@ -15,14 +15,12 @@
  */
 package com.wultra.android.powerauth.js
 
-
 import com.wultra.android.powerauth.bridge.Arguments
 import com.wultra.android.powerauth.bridge.Promise
 import com.wultra.android.powerauth.bridge.ReadableArray
 import com.wultra.android.powerauth.bridge.ReadableMap
 import com.wultra.android.powerauth.bridge.WritableArray
 import com.wultra.android.powerauth.bridge.WritableMap
-import com.wultra.android.powerauth.bridge.JsApiMethod
 import com.wultra.android.powerauth.bridge.PwBuildConfig
 
 import android.content.Context
@@ -45,7 +43,7 @@ import java.util.concurrent.locks.ReentrantLock
  * or by application provided identifier.
  */
 @Suppress("unused")
-class ObjectRegisterJs(private val appContext: Context) : BaseJavaJsModule {
+class ObjectRegisterJs(private val appContext: Context) {
     private val lock = ReentrantLock(false)
     private val register: HashMap<String, RegisterEntry> = HashMap(16)
     private val randomGenerator = SecureRandom()
@@ -54,15 +52,10 @@ class ObjectRegisterJs(private val appContext: Context) : BaseJavaJsModule {
     private var isCleanupScheduled = false
 
     // ---------------------------------------------------------------------------------------------
-    // RN integration
-    override fun getName(): String {
-        return "PowerAuthObjectRegister"
-    }
 
     internal val DEBUG: Boolean = PwBuildConfig.isDebuggable(appContext)
 
     fun invalidate() {
-//        super.invalidate()
         synchronize {
             // Release all objects when invalidating this module.
             removeAllObjectsWithTag(null)
@@ -831,23 +824,19 @@ class ObjectRegisterJs(private val appContext: Context) : BaseJavaJsModule {
 
     // ---------------------------------------------------------------------------------------------
     // JavaScript interface
-    @JsApiMethod
     fun isValidNativeObject(objectId: String?, promise: Promise) {
         promise.resolve(containsObject(objectId))
     }
 
-    @JsApiMethod
     fun releaseNativeObject(objectId: String?, promise: Promise) {
         releaseObject(objectId)
         promise.resolve(null)
     }
 
-    @JsApiMethod
     fun debugDump(instanceId: String?, promise: Promise) {
         promise.resolve(debugDumpObjects(instanceId))
     }
 
-    @JsApiMethod
     fun debugCommand(command: String, options: ReadableMap, promise: Promise) {
         if (DEBUG) {
             val objectId: String? =

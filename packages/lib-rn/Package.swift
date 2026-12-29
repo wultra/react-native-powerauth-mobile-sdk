@@ -10,7 +10,7 @@ let package = Package(
     products: [
         .library(
             name: "ReactNativePowerauthMobileSdk",
-            targets: ["ReactNativePowerauthMobileSdk"]
+            targets: ["ReactNativePowerauthMobileSdk", "ReactNativePowerauthMobileSdkExport"]
         ),
     ],
     dependencies: [
@@ -23,23 +23,8 @@ let package = Package(
         ),
     ],
     targets: [
-        // React Native module declarations and the public `LiftPowerAuthSdk.h` header.
-        // SwiftPM cannot mix Swift and Objective-C sources in one target.
         .target(
             name: "ReactNativePowerauthMobileSdk",
-            dependencies: [
-                "ReactNativePowerauthMobileSdkSwift",
-                .product(name: "ReactHeaders", package: "ReactNative"),
-                .product(name: "ReactNativeHeaders", package: "ReactNative"),
-                .product(name: "ReactNativeDependenciesHeaders", package: "ReactNative"),
-                .product(name: "PowerAuth2", package: "powerauth-mobile-sdk"),
-            ],
-            path: "ios/PowerAuthBridge",
-            publicHeadersPath: "."
-        ),
-        // Swift implementation of the modules.
-        .target(
-            name: "ReactNativePowerauthMobileSdkSwift",
             dependencies: [
                 .product(name: "ReactHeaders", package: "ReactNative"),
                 .product(name: "ReactNativeHeaders", package: "ReactNative"),
@@ -54,6 +39,18 @@ let package = Package(
                 .linkedFramework("Foundation"),
                 .linkedFramework("UIKit"),
             ]
+        ),
+        // Exports the Swift module to JavaScript. SwiftPM cannot mix Swift and Objective-C sources in one target.
+        .target(
+            name: "ReactNativePowerauthMobileSdkExport",
+            dependencies: [
+                "ReactNativePowerauthMobileSdk",
+                .product(name: "ReactHeaders", package: "ReactNative"),
+                .product(name: "ReactNativeHeaders", package: "ReactNative"),
+                .product(name: "ReactNativeDependenciesHeaders", package: "ReactNative"),
+            ],
+            path: "ios/PowerAuthBridge",
+            publicHeadersPath: "."
         ),
     ]
 )
