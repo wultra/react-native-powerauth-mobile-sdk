@@ -587,9 +587,14 @@ final class PowerAuthModule: PAJSModule {
                   let keyId = Self.parseSignatureKeyId(signatureKeyId, reject: reject) else {
                 return
             }
+            let alternativeNames = subjectAltNames as? [String]
+            guard subjectAltNames == nil || alternativeNames != nil else {
+                reject(PAJSErrorCode.wrongParameter, "Subject alternative names must contain strings.", nil)
+                return
+            }
             _ = powerAuth.createCertificateSigningRequest(authentication: auth,
                                                           distinguishedNames: Self.stringDictionary(distinguishedNames) ?? [:],
-                                                          subjectAltNames: (subjectAltNames as? [Any])?.compactMap { $0 as? String },
+                                                          subjectAltNames: alternativeNames,
                                                           keyIdentifier: keyId) { csr, error in
                 // Keep authentication and its sensitive values alive until the asynchronous operation completes.
                 withExtendedLifetime(auth) {}

@@ -169,6 +169,8 @@ export class PowerAuth_AdvancedSignatureTests extends TestWithActivation {
             await expect(async () => this.sdk.createCertificateSigningRequest(this.credentials.knowledge, { CN: 'PowerAuth Test' }, [], PowerAuthSignatureKeyId.DEVICE_ML_DSA))
                 .toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER })
         }
+        await expect(async () => this.sdk.createCertificateSigningRequest(this.credentials.knowledge, { CN: 'PowerAuth Test' }, [null as unknown as string], PowerAuthSignatureKeyId.DEVICE_EC))
+            .toThrow()
         for (const keyId of [PowerAuthSignatureKeyId.DEVICE_EC, ...(this.supportsMlDsa ? [PowerAuthSignatureKeyId.DEVICE_ML_DSA] : [])]) {
             const csr = await this.sdk.createCertificateSigningRequest(
                 this.credentials.knowledge,
