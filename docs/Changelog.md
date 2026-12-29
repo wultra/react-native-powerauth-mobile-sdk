@@ -6,7 +6,7 @@
 - Fixed iOS autolinking with Swift Package Manager by declaring the SDK’s Swift package name.
 - Changed the React Native iOS integration to Swift Package Manager only. `pod install` now fails with a pointer to the migration guide. See [Migrating React Native from CocoaPods to Swift Package Manager](React-Native-SPM-Migration.md). ([#581](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/581))
 - Updated the minimum supported cordova-ios version to 8.0. The Cordova plugin now integrates with Swift Package Manager only and no longer needs CocoaPods. ([#581](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/581))
-- Migrated the iOS native implementation from Objective-C to Swift. React Native keeps only Objective-C module declarations and the unchanged `LiftPowerAuthSdk.h` header. ([#547](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/547))
+- Migrated the iOS native implementation from Objective-C to Swift. React Native keeps only Objective-C module declarations and the `LiftPowerAuthSdk.h` header, which can now be imported from Objective-C++ files too. ([#547](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/547))
   - Undocumented Objective-C headers are no longer published in the React Native package.
   - iOS now rejects activations with identity attributes that are not strings. Convert the values to strings before calling `PowerAuthActivation.createWithIdentityAttributes()`.
   - iOS now treats dictionary keys that differ only in their Unicode normalization form as the same key.
