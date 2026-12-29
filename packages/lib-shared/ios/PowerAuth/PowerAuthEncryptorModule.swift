@@ -69,8 +69,8 @@ final class PowerAuthEncryptorModule: PAJSModule {
     @objc(encryptRequest:requestBodyBase64:resolve:reject:)
     func encryptRequest(_ encryptorId: Any?, requestBodyBase64: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
         var clearBody: Data?
-        if let requestBodyBase64 = requestBodyBase64 as? String {
-            clearBody = Data(base64Encoded: requestBodyBase64)
+        if let requestBodyBase64 = requestBodyBase64 {
+            clearBody = (requestBodyBase64 as? String).flatMap { Data(base64Encoded: $0) }
             if clearBody == nil {
                 reject(PAJSErrorCode.wrongParameter, "Request body is not valid Base64", nil)
                 return

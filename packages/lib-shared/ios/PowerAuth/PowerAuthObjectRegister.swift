@@ -39,6 +39,7 @@ final class PowerAuthObjectRegister: PAJSModule {
     // Swift String compares canonically equivalent Unicode sequences as equal.
     private var objects = [NSString: PAJSManagedObject]()
     private var scheduledCleanup = false
+    private var isClosed = false
     private var cleanupPeriod = PAJSConstants.cleanupPeriodDefault
 
     override func setUpModule() {
@@ -46,8 +47,11 @@ final class PowerAuthObjectRegister: PAJSModule {
     }
 
     override func tearDownModule() {
-        // Invoked when the bridge is reloaded or disposed, so remove all objects from the register.
-        removeAllObjects(withTag: nil)
+        // Invoked when the bridge is reloaded or disposed, so remove all objects and refuse new PowerAuth instances.
+        synchronized {
+            isClosed = true
+            removeObjects { _ in true }
+        }
     }
 
     // MARK: - Native interface
@@ -94,13 +98,13 @@ final class PowerAuthObjectRegister: PAJSModule {
     }
 
     /// Register object returned from object factory with application specific identifier. Returns `false` if such
-    /// object is already registered or if the factory returns `nil`.
+    /// object is already registered, if the factory returns `nil`, or if the register is already torn down.
     func register(withId objectId: Any?, tag: String?, policies: [PAJSReleasePolicy], objectFactory: () -> AnyObject?) -> Bool {
         guard let registeredId = translateObjectId(objectId) else {
             return false
         }
         return synchronized {
-            guard objects[registeredId] == nil, let object = objectFactory() else {
+            guard !isClosed, objects[registeredId] == nil, let object = objectFactory() else {
                 return false
             }
             objects[registeredId] = PAJSManagedObject(object: object, key: registeredId, tag: tag as NSString?, policies: policies)

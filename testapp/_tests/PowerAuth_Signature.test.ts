@@ -22,6 +22,7 @@ import {
     PowerAuthHttpHeader,
     PowerAuthSignatureKeyId
 } from "react-native-powerauth-mobile-sdk";
+import { Platform } from "react-native";
 import { expect } from "mobile-testbed";
 import { TestWithActivation } from "./helpers/TestWithActivation";
 
@@ -115,6 +116,16 @@ export class PowerAuth_SignatureTests extends TestWithActivation {
                 expect(!td.shouldFail).toBe(result.signatureValid)
             }
         }
+    }
+
+    async testRequestParamsWithNonStringValue() {
+        // Android ignores parameters that are not strings.
+        if (Platform.OS !== 'ios') {
+            return
+        }
+        const params = { account: 'A', amount: 100 as unknown as string }
+        await expect(async () => await this.sdk.authenticationHeaderForRequestWithParams(this.credentials.possession, 'GET', '/some/uriId', params))
+            .toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER })
     }
 
     async testAuthenticationPurpose() {

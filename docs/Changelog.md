@@ -8,6 +8,8 @@
 - Updated the minimum supported cordova-ios version to 8.0. The Cordova plugin now integrates with Swift Package Manager only and no longer needs CocoaPods. ([#581](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/581))
 - Migrated the iOS native implementation from Objective-C to Swift. React Native keeps only Objective-C module declarations and the unchanged `LiftPowerAuthSdk.h` header. ([#547](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/547))
   - Undocumented Objective-C headers are no longer published in the React Native package.
+  - iOS now rejects activations with identity attributes that are not strings. Convert the values to strings before calling `PowerAuthActivation.createWithIdentityAttributes()`.
+  - iOS now treats dictionary keys that differ only in their Unicode normalization form as the same key.
 - Added package READMEs to the React Native and Cordova npm packages. ([#574](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/574))
 
 ## 5.0.0 (11/2026)

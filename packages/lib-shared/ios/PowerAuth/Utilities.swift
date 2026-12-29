@@ -59,10 +59,14 @@ enum PAJS {
     }
 
     /// Converts a string into data, depending on data format. Missing value produces empty data.
-    /// Returns `nil` and calls the reject block if the conversion failed.
+    /// Returns `nil` and calls the reject block if the value is not a string or if the conversion failed.
     static func decodeData(_ value: Any?, format: DataFormat, reject: PAJSRejectBlock) -> Data? {
-        guard let value = value as? NSString else {
+        guard let value = value else {
             return Data()
+        }
+        guard let value = value as? NSString else {
+            reject(PAJSErrorCode.wrongParameter, "Data must be a string.", nil)
+            return nil
         }
         switch format {
         case .utf8:
@@ -73,7 +77,8 @@ enum PAJS {
             }
             return result
         case .base64:
-            guard let result = Data(base64Encoded: value as String, options: .ignoreUnknownCharacters) else {
+            // With this option, Swift `Data` silently drops everything after the first padding. `NSData` doesn't.
+            guard let result = NSData(base64Encoded: value as String, options: .ignoreUnknownCharacters) as Data? else {
                 reject(PAJSErrorCode.wrongParameter, "Failed to decode Base64 encoded data.", nil)
                 return nil
             }

@@ -337,7 +337,11 @@ final class PowerAuthModule: PAJSModule {
             var paActivation: PowerAuthActivation?
             if let activationCode = activation["activationCode"] as? String {
                 paActivation = try? PowerAuthActivation(activationCode: activationCode, name: name)
-            } else if let identityAttributes = Self.stringDictionary(activation["identityAttributes"]) {
+            } else if let anyAttributes = activation["identityAttributes"] as? [String: Any] {
+                guard let identityAttributes = anyAttributes as? [String: String] else {
+                    reject(PAJSErrorCode.invalidActivationObject, "Identity attributes must contain only strings.", nil)
+                    return
+                }
                 paActivation = try? PowerAuthActivation(identityAttributes: identityAttributes, name: name)
             } else if let oidcParameters = activation["oidcParameters"] as? [String: Any] {
                 guard let providerId = oidcParameters["providerId"] as? String,
@@ -440,8 +444,13 @@ final class PowerAuthModule: PAJSModule {
             guard let auth = constructAuthentication(authDict, reject: reject) else {
                 return
             }
+            let stringParams = params as? [String: String]
+            guard params == nil || stringParams != nil else {
+                reject(PAJSErrorCode.wrongParameter, "Request parameters must contain only strings.", nil)
+                return
+            }
             do {
-                let header = try powerAuth.authenticationHeaderForRequestWithParams(with: auth, method: method as? String ?? "", uriId: uriId as? String ?? "", params: Self.stringDictionary(params))
+                let header = try powerAuth.authenticationHeaderForRequestWithParams(with: auth, method: method as? String ?? "", uriId: uriId as? String ?? "", params: stringParams)
                 resolve(Self.headerToDictionary(header))
             } catch {
                 PAJS.processError(error, reject: reject)
@@ -452,11 +461,12 @@ final class PowerAuthModule: PAJSModule {
     @objc(authenticationHeaderForRequestWithBody:authDict:method:uriId:body:resolve:reject:)
     func authenticationHeaderForRequestWithBody(_ instanceId: Any?, authDict: Any?, method: Any?, uriId: Any?, body: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
         withPowerAuth(instanceId, reject: reject) { powerAuth, _ in
-            guard let auth = constructAuthentication(authDict, reject: reject) else {
+            guard let auth = constructAuthentication(authDict, reject: reject),
+                  let bodyData = PAJS.decodeData(body, format: .utf8, reject: reject) else {
                 return
             }
             do {
-                let header = try powerAuth.authenticationHeaderForRequestWithBody(with: auth, method: method as? String ?? "", uriId: uriId as? String ?? "", body: Self.utf8Data(body))
+                let header = try powerAuth.authenticationHeaderForRequestWithBody(with: auth, method: method as? String ?? "", uriId: uriId as? String ?? "", body: bodyData)
                 resolve(Self.headerToDictionary(header))
             } catch {
                 PAJS.processError(error, reject: reject)
@@ -467,10 +477,11 @@ final class PowerAuthModule: PAJSModule {
     @objc(offlineAuthenticationCode:authDict:uriId:body:nonce:resolve:reject:)
     func offlineAuthenticationCode(_ instanceId: Any?, authDict: Any?, uriId: Any?, body: Any?, nonce: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
         withPowerAuth(instanceId, reject: reject) { powerAuth, _ in
-            guard let auth = constructAuthentication(authDict, reject: reject) else {
+            guard let auth = constructAuthentication(authDict, reject: reject),
+                  let bodyData = PAJS.decodeData(body, format: .utf8, reject: reject) else {
                 return
             }
-            _ = powerAuth.offlineAuthenticationCode(with: auth, uriId: uriId as? String ?? "", body: Self.utf8Data(body), nonce: nonce as? String ?? "") { authenticationCode, error in
+            _ = powerAuth.offlineAuthenticationCode(with: auth, uriId: uriId as? String ?? "", body: bodyData, nonce: nonce as? String ?? "") { authenticationCode, error in
                 // Keep authentication and its sensitive values alive until the asynchronous operation completes.
                 withExtendedLifetime(auth) {}
                 Self.complete(authenticationCode, error, missing: "an offline authentication code", missingCode: PAJSErrorCode.reactNativeError, resolve: resolve, reject: reject)
@@ -587,13 +598,18 @@ final class PowerAuthModule: PAJSModule {
                   let keyId = Self.parseSignatureKeyId(signatureKeyId, reject: reject) else {
                 return
             }
+            let names = distinguishedNames as? [String: String]
+            guard distinguishedNames == nil || names != nil else {
+                reject(PAJSErrorCode.wrongParameter, "Distinguished names must contain only strings.", nil)
+                return
+            }
             let alternativeNames = subjectAltNames as? [String]
             guard subjectAltNames == nil || alternativeNames != nil else {
-                reject(PAJSErrorCode.wrongParameter, "Subject alternative names must contain strings.", nil)
+                reject(PAJSErrorCode.wrongParameter, "Subject alternative names must contain only strings.", nil)
                 return
             }
             _ = powerAuth.createCertificateSigningRequest(authentication: auth,
-                                                          distinguishedNames: Self.stringDictionary(distinguishedNames) ?? [:],
+                                                          distinguishedNames: names ?? [:],
                                                           subjectAltNames: alternativeNames,
                                                           keyIdentifier: keyId) { csr, error in
                 // Keep authentication and its sensitive values alive until the asynchronous operation completes.
@@ -610,8 +626,11 @@ final class PowerAuthModule: PAJSModule {
                 resolve(false)
                 return
             }
+            guard let decodedData = PAJS.decodeData(data, format: .utf8, reject: reject) else {
+                return
+            }
             let keyId: PowerAuthSignatureKeyId = masterKey ? .master_EC : .server_EC
-            resolve((try? powerAuth.verifyDigitalSignature(signature: decodedSignature, forData: Self.utf8Data(data), withKey: keyId)) != nil)
+            resolve((try? powerAuth.verifyDigitalSignature(signature: decodedSignature, forData: decodedData, withKey: keyId)) != nil)
         }
     }
 
@@ -1312,15 +1331,6 @@ final class PowerAuthModule: PAJSModule {
 
     private static func tokenToDictionary(_ token: PowerAuthToken) -> [String: Any] {
         return ["tokenName": token.tokenName, "tokenIdentifier": token.tokenIdentifier]
-    }
-
-    /// Converts a JavaScript object into a dictionary of strings. Values that are not strings are ignored, like on Android.
-    private static func stringDictionary(_ value: Any?) -> [String: String]? {
-        return (value as? [String: Any])?.compactMapValues { $0 as? String }
-    }
-
-    private static func utf8Data(_ value: Any?) -> Data? {
-        return (value as? NSString)?.data(using: String.Encoding.utf8.rawValue)
     }
 
     /// Describes a JavaScript value in an error message.

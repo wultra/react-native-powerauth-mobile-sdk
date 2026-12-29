@@ -41,9 +41,13 @@ class PAJSModule: NSObject, RCTInitializing, RCTInvalidating {
 
     /// Called once the module is created.
     func setUpModule() {
-        // React Native returns no modules while it reloads. Lookups in an empty register reject the call.
-        objectRegister = moduleRegistry?.module(forName: "PowerAuthObjectRegister") as? PowerAuthObjectRegister
-            ?? PowerAuthObjectRegister()
+        if let register = moduleRegistry?.module(forName: "PowerAuthObjectRegister") as? PowerAuthObjectRegister {
+            objectRegister = register
+        } else {
+            // React Native returns no modules while it reloads. A closed register rejects the calls.
+            objectRegister = PowerAuthObjectRegister()
+            objectRegister.tearDownModule()
+        }
     }
 
     /// Called when the module is disposed, for example when the bridge reloads.
