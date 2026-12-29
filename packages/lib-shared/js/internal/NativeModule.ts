@@ -23,8 +23,8 @@ import { callNative } from "./NativeBridge";
 export function nativeModule<Interface extends object>(name: string): Interface {
     return new Proxy({} as Interface, {
         get(_target, method) {
-            // `await` looks for the `then` method, but native modules are not promises.
-            if (typeof method !== "string" || method === "then") {
+            // `await` looks for the `then` method and `JSON.stringify` for `toJSON`. They are not native methods.
+            if (typeof method !== "string" || method === "then" || method === "toJSON") {
                 return undefined;
             }
             return (...args: unknown[]) => callNative(name, method, args);

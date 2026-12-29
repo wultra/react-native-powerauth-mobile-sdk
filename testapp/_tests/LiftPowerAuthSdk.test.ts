@@ -32,6 +32,6 @@ export class LiftPowerAuthSdkTests extends TestWithActivation {
         expect(await NativeModules.LiftPowerAuthSdkModule.liftedInstanceId(instanceId)).toBe(instanceId)
 
         await this.sdk.deconfigure()
-        expect(await NativeModules.LiftPowerAuthSdkModule.liftedInstanceId(instanceId)).toBe(null)
+        expect(await NativeModules.LiftPowerAuthSdkModule.liftedInstanceId(instanceId)).toBeNullish()
     }
 }

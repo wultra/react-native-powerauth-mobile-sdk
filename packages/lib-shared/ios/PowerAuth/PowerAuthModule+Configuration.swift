@@ -20,7 +20,7 @@ import PowerAuth2
 extension PowerAuthModule {
 
     func isConfigured(_ instanceId: String) throws -> Bool {
-        return objectRegister.containsObject(withId: try nonEmpty(instanceId))
+        return objectRegister.findObject(withId: try nonEmpty(instanceId), as: PowerAuthSDK.self) != nil
     }
 
     func configure(_ args: PAJSArguments, _ promise: PAJSPromise) throws {

@@ -41,7 +41,7 @@ open class ReadableNativeMap(srcMap: Map<String, Any?>) : ReadableMap {
     }
 
     override fun getInt(name: String): Int {
-        return (map[name] as Number).toInt()
+        return map[name] as Int
     }
 
     override fun getLong(name: String): Long {

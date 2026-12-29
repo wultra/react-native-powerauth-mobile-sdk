@@ -36,6 +36,7 @@ export class NativeBridgeTests extends TestWithActivation {
     async testWrongArgumentType() {
         await expect(async () => await PowerAuthCryptoUtils.hashSha256(42 as any)).toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER })
         await expect(async () => await PowerAuthCryptoUtils.randomBytes("16" as any)).toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER })
+        await expect(async () => await PowerAuthCryptoUtils.randomBytes(true as any)).toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER })
         await expect(async () => await PowerAuthCryptoUtils.randomBytes(16.5)).toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER })
     }
 

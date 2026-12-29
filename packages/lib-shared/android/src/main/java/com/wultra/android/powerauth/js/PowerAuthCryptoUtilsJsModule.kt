@@ -15,14 +15,12 @@
  */
 package com.wultra.android.powerauth.js
 
-import com.wultra.android.powerauth.bridge.JsApiMethod
 import com.wultra.android.powerauth.bridge.Promise
 import io.getlime.security.powerauth.core.CryptoUtils
 import android.util.Base64
 
 class PowerAuthCryptoUtilsJsModule {
 
-    @JsApiMethod
     fun hashSha256(input: String, promise: Promise) {
         try {
             val decodedBytes: ByteArray = Base64.decode(input, Base64.NO_WRAP)
@@ -36,7 +34,6 @@ class PowerAuthCryptoUtilsJsModule {
         }
     }
 
-    @JsApiMethod
     fun randomBytes(length: Int, promise: Promise) {
         try {
             if (length < 0) {

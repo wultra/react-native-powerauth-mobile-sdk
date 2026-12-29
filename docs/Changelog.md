@@ -12,7 +12,7 @@
   - iOS now treats dictionary keys that differ only in their Unicode normalization form as the same key.
 - Unified the native bridge. All calls from JavaScript now go through one native method on React Native and Cordova. ([#610](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/610))
   - Replaced the `LiftPowerAuthSdk` function and the `LiftPowerAuthSdk.h` header on iOS with the Swift function `liftPowerAuthSdk(_:_:)`, which takes the module registry instead of the bridge. See [Accessing the Native PowerAuthSDK](Accessing-Native-PowerAuthSDK.md).
-  - Arguments of a wrong type are now rejected with `WRONG_PARAMETER` on both platforms.
+  - Missing or wrong-typed arguments are now rejected with `WRONG_PARAMETER` on both platforms.
   - Fixed `PowerAuthTokenStore.requestAccessToken()` with an authentication object created from `PowerAuthPassword`.
 - Added package READMEs to the React Native and Cordova npm packages. ([#574](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/574))
 

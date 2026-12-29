@@ -18,7 +18,7 @@ class NativeDynamic(private val data: Any?) : Dynamic {
 
     override fun asDouble(): Double = (data as Number).toDouble()
 
-    override fun asInt(): Int = (data as Number).toInt()
+    override fun asInt(): Int = data as Int
 
     @Suppress("UNCHECKED_CAST")
     override fun asMap(): ReadableMap = ReadableNativeMap(data as Map<String, Any?>)

@@ -15,14 +15,12 @@
  */
 package com.wultra.android.powerauth.js
 
-import com.wultra.android.powerauth.bridge.JsApiMethod
 import com.wultra.android.powerauth.bridge.Arguments
 import com.wultra.android.powerauth.bridge.Dynamic
 import com.wultra.android.powerauth.bridge.Promise
 
 class PowerAuthPassphraseMeterJsModule(private val passwordJsModule: PowerAuthPasswordJsModule) {
 
-    @JsApiMethod
     fun testPin(password: Dynamic?, promise: Promise) {
         try {
             // Resolve password object into core password object.

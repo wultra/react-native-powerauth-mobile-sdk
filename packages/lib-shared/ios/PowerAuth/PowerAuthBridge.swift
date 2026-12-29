@@ -80,7 +80,9 @@ struct PAJSArguments {
         guard let value = self[index] else {
             return nil
         }
-        guard let result = value as? T else {
+        // Swift converts JavaScript booleans to numbers and back, for example `true` to `1`.
+        let isBoolean = CFGetTypeID(value as CFTypeRef) == CFBooleanGetTypeID()
+        guard isBoolean == (T.self == Bool.self), let result = value as? T else {
             throw PAJSError.wrongParameter("Argument \(index) must be \(T.self)")
         }
         return result

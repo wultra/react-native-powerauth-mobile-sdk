@@ -464,8 +464,10 @@ function evaluateError(error: any, expected: ExpectedError) {
     let receivedMessage: string | undefined
 
     if (error instanceof Error) {
+        // React Native reports native errors as `Error` with an additional `code` property.
+        const { code } = error as { code?: unknown }
         receivedErrorName = error.name
-        receivedErrorCode = undefined
+        receivedErrorCode = typeof code === 'string' ? code : undefined
         receivedMessage = error.message
     } else if (typeof error === 'string') {
         receivedErrorName = error

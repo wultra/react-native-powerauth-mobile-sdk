@@ -35,7 +35,7 @@ open class ReadableNativeArray(srcList: List<Any?>) : ReadableArray {
     }
 
     override fun getInt(index: Int): Int {
-        return (list[index] as Number).toInt()
+        return list[index] as Int
     }
 
     override fun getLong(index: Int): Long {

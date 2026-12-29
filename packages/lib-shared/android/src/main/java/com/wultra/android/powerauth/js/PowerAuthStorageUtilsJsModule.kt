@@ -18,7 +18,6 @@ package com.wultra.android.powerauth.js
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.wultra.android.powerauth.bridge.JsApiMethod
 import com.wultra.android.powerauth.bridge.Promise
 import io.getlime.security.powerauth.keychain.Keychain
 import io.getlime.security.powerauth.keychain.KeychainFactory
@@ -39,7 +38,6 @@ class PowerAuthStorageUtilsJsModule(
     private var standardPrefs: SharedPreferences? = null
 
 
-    @JsApiMethod
     fun setString(key: String, value: String, storageType: String, promise: Promise) {
         try {
             validateKey(key)
@@ -60,7 +58,6 @@ class PowerAuthStorageUtilsJsModule(
         }
     }
 
-    @JsApiMethod
     fun getString(key: String, storageType: String, promise: Promise) {
         try {
             validateKey(key)
@@ -81,7 +78,6 @@ class PowerAuthStorageUtilsJsModule(
         }
     }
 
-    @JsApiMethod
     fun exists(key: String, storageType: String, promise: Promise) {
         try {
             validateKey(key)
@@ -98,7 +94,6 @@ class PowerAuthStorageUtilsJsModule(
         }
     }
 
-    @JsApiMethod
     fun remove(key: String, storageType: String, promise: Promise) {
         try {
             validateKey(key)

@@ -104,7 +104,8 @@ codes, and promise/callback completion consistent across these layers.
   `JsArguments` on Android, so a missing or wrong-typed argument is rejected with
   `WRONG_PARAMETER`. An unknown module or method is rejected with
   `REACT_NATIVE_ERROR`.
-- Native methods throw errors. The bridge rejects the promise in one place.
+- iOS methods throw errors and the bridge rejects the promise. Android methods
+  still reject most errors in the `*JsModule` classes.
 
 ## Conventions
 
@@ -123,8 +124,8 @@ codes, and promise/callback completion consistent across these layers.
   adapters thin and do not fork the implementation. The only Objective-C file is
   the React Native module declaration `PowerAuthReactModule.m`.
 - Preserve native-object lifecycle semantics. Objects derived from
-  `BaseNativeObject` lazily allocate an ID, recover once from
-  `INVALID_NATIVE_OBJECT`, and expose explicit `release()`; `PowerAuth`
+  `NativeObjectHandle` are never recreated: after release or expiration every use
+  reports `INVALID_NATIVE_OBJECT`. They expose explicit `release()`; `PowerAuth`
   instances are cleaned up with `deconfigure()`.
 - Do not log activation material, passwords, possession keys, tokens,
   encryption keys, request signatures, or test environment credentials.

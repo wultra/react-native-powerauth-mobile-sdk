@@ -29,7 +29,7 @@ class PowerAuthBridge(context: Context, activityProvider: ActivityProvider) {
 
     private val password = PowerAuthPasswordJsModule(objectRegister)
     private val powerAuth = PowerAuthJsModule(context, activityProvider, objectRegister, password)
-    private val encryptor = PowerAuthEncryptorJsModule(context, objectRegister)
+    private val encryptor = PowerAuthEncryptorJsModule(objectRegister)
     private val passphraseMeter = PowerAuthPassphraseMeterJsModule(password)
     private val cryptoUtils = PowerAuthCryptoUtilsJsModule()
     private val storageUtils = PowerAuthStorageUtilsJsModule(context)

@@ -22,7 +22,6 @@ import com.wultra.android.powerauth.bridge.ReadableArray
 import com.wultra.android.powerauth.bridge.ReadableMap
 import com.wultra.android.powerauth.bridge.WritableArray
 import com.wultra.android.powerauth.bridge.WritableMap
-import com.wultra.android.powerauth.bridge.JsApiMethod
 import com.wultra.android.powerauth.bridge.PwBuildConfig
 
 import android.content.Context
@@ -827,23 +826,19 @@ class ObjectRegisterJs(private val appContext: Context) {
 
     // ---------------------------------------------------------------------------------------------
     // JavaScript interface
-    @JsApiMethod
     fun isValidNativeObject(objectId: String?, promise: Promise) {
         promise.resolve(containsObject(objectId))
     }
 
-    @JsApiMethod
     fun releaseNativeObject(objectId: String?, promise: Promise) {
         releaseObject(objectId)
         promise.resolve(null)
     }
 
-    @JsApiMethod
     fun debugDump(instanceId: String?, promise: Promise) {
         promise.resolve(debugDumpObjects(instanceId))
     }
 
-    @JsApiMethod
     fun debugCommand(command: String, options: ReadableMap, promise: Promise) {
         if (DEBUG) {
             val objectId: String? =
