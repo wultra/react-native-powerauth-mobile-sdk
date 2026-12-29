@@ -6,10 +6,14 @@
 - Fixed iOS autolinking with Swift Package Manager by declaring the SDK’s Swift package name.
 - Changed the React Native iOS integration to Swift Package Manager only. `pod install` now fails with a pointer to the migration guide. See [Migrating React Native from CocoaPods to Swift Package Manager](React-Native-SPM-Migration.md). ([#581](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/581))
 - Updated the minimum supported cordova-ios version to 8.0. The Cordova plugin now integrates with Swift Package Manager only and no longer needs CocoaPods. ([#581](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/581))
-- Migrated the iOS native implementation from Objective-C to Swift. React Native keeps only Objective-C module declarations and the `LiftPowerAuthSdk.h` header, which can now be imported from Objective-C++ files too. ([#547](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/547))
+- Migrated the iOS native implementation from Objective-C to Swift. ([#547](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/547))
   - Undocumented Objective-C headers are no longer published in the React Native package.
   - iOS now rejects activations with identity attributes that are not strings. Convert the values to strings before calling `PowerAuthActivation.createWithIdentityAttributes()`.
   - iOS now treats dictionary keys that differ only in their Unicode normalization form as the same key.
+- Unified the native bridge. All calls from JavaScript now go through one native method on React Native and Cordova. ([#610](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/610))
+  - Replaced the `LiftPowerAuthSdk` function and the `LiftPowerAuthSdk.h` header on iOS with the Swift function `liftPowerAuthSdk(_:_:)`, which takes the module registry instead of the bridge. See [Accessing the Native PowerAuthSDK](Accessing-Native-PowerAuthSDK.md).
+  - Arguments of a wrong type are now rejected with `WRONG_PARAMETER` on both platforms.
+  - Fixed `PowerAuthTokenStore.requestAccessToken()` with an authentication object created from `PowerAuthPassword`.
 - Added package READMEs to the React Native and Cordova npm packages. ([#574](https://github.com/wultra/react-native-powerauth-mobile-sdk/issues/574))
 
 ## 5.0.0 (11/2026)

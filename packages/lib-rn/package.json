@@ -28,7 +28,6 @@
     "lib/**/*",
     "ios/PowerAuth/*.swift",
     "ios/PowerAuthBridge/*.m",
-    "ios/PowerAuthBridge/*.h",
     "Package.swift",
     "react-native-powerauth-mobile-sdk.podspec"
   ],

@@ -45,7 +45,7 @@ import java.util.concurrent.locks.ReentrantLock
  * or by application provided identifier.
  */
 @Suppress("unused")
-class ObjectRegisterJs(private val appContext: Context) : BaseJavaJsModule {
+class ObjectRegisterJs(private val appContext: Context) {
     private val lock = ReentrantLock(false)
     private val register: HashMap<String, RegisterEntry> = HashMap(16)
     private val randomGenerator = SecureRandom()
@@ -54,10 +54,6 @@ class ObjectRegisterJs(private val appContext: Context) : BaseJavaJsModule {
     private var isCleanupScheduled = false
 
     // ---------------------------------------------------------------------------------------------
-    // RN integration
-    override fun getName(): String {
-        return "PowerAuthObjectRegister"
-    }
 
     internal val DEBUG: Boolean = PwBuildConfig.isDebuggable(appContext)
 

@@ -28,9 +28,8 @@ import io.getlime.security.powerauth.sdk.PowerAuthSDK
 class PowerAuthEncryptorJsModule(
     context: Context,
     private val objectRegister: ObjectRegisterJs
-) : BaseJavaJsModule {
+) {
 
-    override fun getName(): String = "PowerAuthEncryptor"
 
     @JsApiMethod
     fun initialize(scope: String, ownerId: String, promise: Promise) {

@@ -51,10 +51,73 @@ enum PAJSErrorCode {
     static let timeSynchronization = "TIME_SYNCHRONIZATION"
 }
 
-extension PAJS {
+/// Error reported to JavaScript.
+struct PAJSError: Error {
+
+    let code: String
+    let message: String
+    /// Original error. JavaScript receives its `userInfo`.
+    let cause: NSError?
+
+    init(_ code: String, _ message: String, cause: Error? = nil) {
+        self.code = code
+        self.message = message
+        self.cause = cause as NSError?
+    }
+
+    static func wrongParameter(_ message: String) -> PAJSError {
+        return PAJSError(PAJSErrorCode.wrongParameter, message)
+    }
+
+    static func unknownMethod(_ method: String) -> PAJSError {
+        return PAJSError(PAJSErrorCode.reactNativeError, "Unknown native method: \(method)")
+    }
+
+    /// Converts any error into the error for JavaScript.
+    static func from(_ error: Error?) -> PAJSError {
+        if let error = error as? PAJSError {
+            return error
+        }
+        guard let error = error as NSError? else {
+            return PAJSError(PAJSErrorCode.unknownError, "Native code failed with unspecified error")
+        }
+        if error.powerAuthErrorCode != .NA {
+            return PAJSError(translate(error.powerAuthErrorCode), error.localizedDescription, cause: serializable(error))
+        }
+        let code = error.domain == NSURLErrorDomain ? PAJSErrorCode.networkError : PAJSErrorCode.unknownError
+        return PAJSError(code, error.localizedDescription, cause: error)
+    }
+
+    /// The JavaScript bridge cannot serialize custom objects stored in the error with the server's response,
+    /// so create a new error containing only plain serializable data.
+    private static func serializable(_ error: NSError) -> NSError {
+        guard let responseObject = error.powerAuthRestApiErrorResponse else {
+            return error
+        }
+        var userInfo: [String: Any] = [
+            NSLocalizedDescriptionKey: error.localizedDescription,
+            "httpStatusCode": responseObject.httpStatusCode,
+        ]
+        userInfo["responseBody"] = responseBody(error)
+        userInfo["serverResponseCode"] = responseObject.responseObject?.code
+        userInfo["serverResponseMessage"] = responseObject.responseObject?.message
+        return NSError(domain: PowerAuthErrorDomain, code: error.code, userInfo: userInfo)
+    }
+
+    private static func responseBody(_ error: NSError) -> String? {
+        if let responseData = error.userInfo[PowerAuthErrorInfoKey_ResponseData] as? Data {
+            return String(data: responseData, encoding: .utf8)
+        }
+        guard let additionalInfo = error.userInfo[PowerAuthErrorInfoKey_AdditionalInfo],
+              JSONSerialization.isValidJSONObject(additionalInfo),
+              let jsonData = try? JSONSerialization.data(withJSONObject: additionalInfo) else {
+            return nil
+        }
+        return String(data: jsonData, encoding: .utf8)
+    }
 
     /// Translates `PowerAuthErrorCode` into its JavaScript representation.
-    static func translate(_ code: PowerAuthErrorCode) -> String {
+    private static func translate(_ code: PowerAuthErrorCode) -> String {
         switch code {
         case .networkError: return PAJSErrorCode.networkError
         case .signatureError: return PAJSErrorCode.signatureError
@@ -81,50 +144,5 @@ extension PAJS {
         case .other: return PAJSErrorCode.other
         default: return PAJSErrorCode.unknownError
         }
-    }
-
-    /// Translates a native error into a JavaScript error code and reports it to the reject block.
-    static func processError(_ error: Error?, reject: PAJSRejectBlock) {
-        guard let error = error.map({ $0 as NSError }) else {
-            reject(PAJSErrorCode.unknownError, "Native code failed with unspecified error", nil)
-            return
-        }
-        let message = error.localizedDescription
-        let errorCode: String
-        var reportedError = error
-        let paErrorCode = error.powerAuthErrorCode
-        if paErrorCode != .NA {
-            errorCode = translate(paErrorCode)
-            if let responseObject = error.powerAuthRestApiErrorResponse {
-                // The JavaScript bridge cannot serialize custom objects stored in NSError,
-                // so create a new error containing only plain serializable data.
-                var userInfo: [String: Any] = [
-                    NSLocalizedDescriptionKey: message,
-                    "httpStatusCode": responseObject.httpStatusCode,
-                ]
-                if let responseData = error.userInfo[PowerAuthErrorInfoKey_ResponseData] as? Data {
-                    if let responseBody = String(data: responseData, encoding: .utf8) {
-                        userInfo["responseBody"] = responseBody
-                    }
-                } else if let additionalInfo = error.userInfo[PowerAuthErrorInfoKey_AdditionalInfo],
-                          JSONSerialization.isValidJSONObject(additionalInfo),
-                          let jsonData = try? JSONSerialization.data(withJSONObject: additionalInfo),
-                          let responseBody = String(data: jsonData, encoding: .utf8) {
-                    userInfo["responseBody"] = responseBody
-                }
-                if let serverResponseCode = responseObject.responseObject?.code {
-                    userInfo["serverResponseCode"] = serverResponseCode
-                }
-                if let serverResponseMessage = responseObject.responseObject?.message {
-                    userInfo["serverResponseMessage"] = serverResponseMessage
-                }
-                reportedError = NSError(domain: PowerAuthErrorDomain, code: error.code, userInfo: userInfo)
-            }
-        } else if error.domain == NSURLErrorDomain {
-            errorCode = PAJSErrorCode.networkError
-        } else {
-            errorCode = PAJSErrorCode.unknownError
-        }
-        reject(errorCode, message, reportedError)
     }
 }

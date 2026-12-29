@@ -14,9 +14,10 @@
 // limitations under the License.
 //
 
-import { PowerAuthErrorCode } from "react-native-powerauth-mobile-sdk";
+import { PowerAuthAuthentication, PowerAuthErrorCode } from "react-native-powerauth-mobile-sdk";
 import { expect } from "mobile-testbed";
 import { TestWithActivation } from "./helpers/TestWithActivation";
+import { importPassword } from "./helpers/PasswordHelper";
 
 export class PowerAuth_TokenTests extends TestWithActivation {
 
@@ -89,6 +90,12 @@ export class PowerAuth_TokenTests extends TestWithActivation {
         await expect(async () => await tokenStore.removeAccessToken(T2)).toSucceed()
         expect(await tokenStore.hasLocalToken(T2)).toBe(false)
         await expect(async () => await tokenStore.generateAuthenticationHeader(T2)).toThrow({errorCode: PowerAuthErrorCode.INVALID_TOKEN})
+    }
+
+    async testRequestTokenWithNativePassword() {
+        const password = await importPassword(this.credentials.validPassword)
+        const token = await this.sdk.tokenStore.requestAccessToken('nativePasswordToken', PowerAuthAuthentication.password(password))
+        expect(token.tokenName).toBe('nativePasswordToken')
     }
 
     async testTokenCalculation() {

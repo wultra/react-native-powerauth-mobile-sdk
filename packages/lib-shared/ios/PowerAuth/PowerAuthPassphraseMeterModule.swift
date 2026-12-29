@@ -17,62 +17,68 @@
 import Foundation
 import PowerAuth2
 
-@objc(PowerAuthPassphraseMeterModule)
-public final class PowerAuthPassphraseMeterModule: PAJSModule {
+final class PowerAuthPassphraseMeterModule: PAJSModule {
 
-    @objc(testPin:resolve:reject:)
-    func testPin(_ pin: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        guard let corePin = objectRegister.touchPassword(pin, reject: reject) else {
-            return
+    private let objectRegister: PowerAuthObjectRegister
+
+    init(objectRegister: PowerAuthObjectRegister) {
+        self.objectRegister = objectRegister
+    }
+
+    func call(_ method: String, _ args: PAJSArguments, _ promise: PAJSPromise) throws {
+        switch method {
+        case "testPin":
+            promise.resolve(try testPin(objectRegister.touchPassword(args[0])))
+        default:
+            throw PAJSError.unknownMethod(method)
         }
-        var resolveResult: [String: Any]?
-        var rejectMessage: String?
-        _ = corePin.validateComplexity { passphrase, length in
-            if length < 4 {
-                rejectMessage = "PIN is too short"
-                return 0
+    }
+
+    private func testPin(_ pin: PowerAuthPassword) throws -> [String: Any] {
+        var result = PAJSPinTester.Result.wrongInput
+        var length = 0
+        _ = pin.validateComplexity { passphrase, passphraseLength in
+            length = passphraseLength
+            if length >= 4 {
+                result = PAJSPinTester.testPasscode(passphrase, length: passphraseLength)
             }
-            let result = PAJSPinTester.testPasscode(passphrase, length: length)
-            if result.contains(.wrongInput) {
-                rejectMessage = "Not a PIN"
-                return 0
-            }
-            // Some issues found, so prepare array with issues.
-            var issues = [String]()
-            if result.contains(.notUnique) {
-                issues.append("NOT_UNIQUE")
-            }
-            if result.contains(.repeatingChars) {
-                issues.append("REPEATING_CHARS")
-            }
-            if result.contains(.hasPattern) {
-                issues.append("PATTERN_FOUND")
-            }
-            if result.contains(.possiblyDate) {
-                issues.append("POSSIBLY_DATE")
-            }
-            if result.contains(.frequentlyUsed) {
-                issues.append("FREQUENTLY_USED")
-            }
-            // Prepare weak flag
-            let weakIssues: PAJSPinTester.Result
-            if length <= 4 {
-                weakIssues = [.frequentlyUsed, .notUnique]
-            } else if length <= 6 {
-                weakIssues = [.frequentlyUsed, .notUnique, .repeatingChars]
-            } else {
-                weakIssues = [.frequentlyUsed, .notUnique, .repeatingChars, .hasPattern]
-            }
-            resolveResult = [
-                "issues": issues,
-                "shouldWarnUserAboutWeakPin": result != .ok && !result.isDisjoint(with: weakIssues),
-            ]
             return 0
         }
-        if let resolveResult = resolveResult {
-            resolve(resolveResult)
-        } else {
-            reject(PAJSErrorCode.wrongParameter, rejectMessage, nil)
+        if length < 4 {
+            throw PAJSError.wrongParameter("PIN is too short")
         }
+        if result.contains(.wrongInput) {
+            throw PAJSError.wrongParameter("Not a PIN")
+        }
+        // Some issues found, so prepare array with issues.
+        var issues = [String]()
+        if result.contains(.notUnique) {
+            issues.append("NOT_UNIQUE")
+        }
+        if result.contains(.repeatingChars) {
+            issues.append("REPEATING_CHARS")
+        }
+        if result.contains(.hasPattern) {
+            issues.append("PATTERN_FOUND")
+        }
+        if result.contains(.possiblyDate) {
+            issues.append("POSSIBLY_DATE")
+        }
+        if result.contains(.frequentlyUsed) {
+            issues.append("FREQUENTLY_USED")
+        }
+        // Prepare weak flag
+        let weakIssues: PAJSPinTester.Result
+        if length <= 4 {
+            weakIssues = [.frequentlyUsed, .notUnique]
+        } else if length <= 6 {
+            weakIssues = [.frequentlyUsed, .notUnique, .repeatingChars]
+        } else {
+            weakIssues = [.frequentlyUsed, .notUnique, .repeatingChars, .hasPattern]
+        }
+        return [
+            "issues": issues,
+            "shouldWarnUserAboutWeakPin": result != .ok && !result.isDisjoint(with: weakIssues),
+        ]
     }
 }

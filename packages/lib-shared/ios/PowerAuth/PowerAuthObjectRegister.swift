@@ -31,8 +31,7 @@ enum PAJSReleasePolicy {
 /// Object register that allows us to expose native objects into JavaScript world.
 /// The object is identified by an unique identifier created at the time of registration
 /// or by application provided identifier.
-@objc(PowerAuthObjectRegister)
-public final class PowerAuthObjectRegister: PAJSModule {
+final class PowerAuthObjectRegister {
 
     private let lock = NSLock()
     // Keys and tags are NSString to compare identifiers literally, like the JavaScript side does.
@@ -42,12 +41,8 @@ public final class PowerAuthObjectRegister: PAJSModule {
     private var isClosed = false
     private var cleanupPeriod = PAJSConstants.cleanupPeriodDefault
 
-    override func setUpModule() {
-        // The register doesn't depend on other modules.
-    }
-
-    override func tearDownModule() {
-        // Invoked when the bridge is reloaded or disposed, so remove all objects and refuse new PowerAuth instances.
+    /// Removes all objects and refuses new PowerAuth instances.
+    func invalidate() {
         synchronized {
             isClosed = true
             removeObjects { _ in true }
@@ -68,10 +63,10 @@ public final class PowerAuthObjectRegister: PAJSModule {
 
     /// Register a child object only if the expected owner is still registered under `ownerId`.
     /// The identity check and insertion are atomic.
-    func register(_ object: AnyObject, ifOwnerMatches expectedOwner: AnyObject, ownerId: String, policies: [PAJSReleasePolicy]) -> String? {
-        return synchronized {
+    func register(_ object: AnyObject, ifOwnerMatches expectedOwner: AnyObject, ownerId: String, policies: [PAJSReleasePolicy]) throws -> String {
+        return try synchronized {
             guard isOwner(expectedOwner, registeredWithId: ownerId) else {
-                return nil
+                throw PAJSError(PAJSErrorCode.instanceNotConfigured, "PowerAuth instance is no longer configured.")
             }
             let identifier = generateIdentifier()
             objects[identifier] = PAJSManagedObject(object: object, key: identifier, tag: ownerId as NSString, policies: policies)
@@ -82,32 +77,29 @@ public final class PowerAuthObjectRegister: PAJSModule {
 
     /// Atomically transfer a child object to the caller only if its owner still matches.
     /// The returned object is removed without cleanup.
-    func takeObject<T: AnyObject>(withId objectId: Any?, as type: T.Type, ifOwnerMatches expectedOwner: AnyObject, ownerId: String) -> T? {
+    func takeObject<T: AnyObject>(withId objectId: String, as type: T.Type, ifOwnerMatches expectedOwner: AnyObject, ownerId: String) -> T? {
         return synchronized {
             guard isOwner(expectedOwner, registeredWithId: ownerId),
-                  let registeredId = translateObjectId(objectId),
-                  let managedObject = objects[registeredId],
+                  let managedObject = objects[objectId as NSString],
                   managedObject.tag == ownerId as NSString,
                   let object = managedObject.object as? T else {
                 return nil
             }
-            objects[registeredId] = nil
+            objects[objectId as NSString] = nil
             scheduleCleanup()
             return managedObject.isStillValid ? object : nil
         }
     }
 
     /// Register object returned from object factory with application specific identifier. Returns `false` if such
-    /// object is already registered, if the factory returns `nil`, or if the register is already torn down.
-    func register(withId objectId: Any?, tag: String?, policies: [PAJSReleasePolicy], objectFactory: () -> AnyObject?) -> Bool {
-        guard let registeredId = translateObjectId(objectId) else {
-            return false
-        }
-        return synchronized {
-            guard !isClosed, objects[registeredId] == nil, let object = objectFactory() else {
+    /// object is already registered, or if the register is already invalidated.
+    func register(withId objectId: String, tag: String?, policies: [PAJSReleasePolicy], objectFactory: () throws -> AnyObject) rethrows -> Bool {
+        let key = objectId as NSString
+        return try synchronized {
+            guard !isClosed, objects[key] == nil else {
                 return false
             }
-            objects[registeredId] = PAJSManagedObject(object: object, key: registeredId, tag: tag as NSString?, policies: policies)
+            objects[key] = PAJSManagedObject(object: try objectFactory(), key: key, tag: tag as NSString?, policies: policies)
             scheduleCleanup()
             return true
         }
@@ -115,27 +107,26 @@ public final class PowerAuthObjectRegister: PAJSModule {
 
     /// Find object with given identifier. The identifier may be auto-generated or application specific.
     /// This method doesn't increase object's usage count, so it will not cause an object release.
-    func findObject<T: AnyObject>(withId objectId: Any?, as type: T.Type) -> T? {
+    func findObject<T: AnyObject>(withId objectId: String, as type: T.Type) -> T? {
         return synchronized { accessObject(objectId, as: type, access: .find) }
     }
 
     /// Find object with given identifier and prolong its lifetime if `keepAlive` policy is specified.
     /// This method doesn't increase object's usage count, so it will not cause an object release.
-    func touchObject<T: AnyObject>(withId objectId: Any?, as type: T.Type) -> T? {
+    func touchObject<T: AnyObject>(withId objectId: String, as type: T.Type) -> T? {
         return synchronized { accessObject(objectId, as: type, access: .touch) }
     }
 
     /// Find object with given identifier and increase its usage counter.
-    func useObject<T: AnyObject>(withId objectId: Any?, as type: T.Type) -> T? {
+    func useObject<T: AnyObject>(withId objectId: String, as type: T.Type) -> T? {
         return synchronized { accessObject(objectId, as: type, access: .use) }
     }
 
     /// Transform a valid object while holding the register lock, then increase its usage counter.
     /// This allows an owned copy of sensitive single-use data to be created before cleanup is eligible.
-    func useObject<T: AnyObject, R>(withId objectId: Any?, as type: T.Type, transform: (T) -> R?) -> R? {
+    func useObject<T: AnyObject, R>(withId objectId: String, as type: T.Type, transform: (T) -> R?) -> R? {
         return synchronized {
-            guard let registeredId = translateObjectId(objectId),
-                  let managedObject = objects[registeredId],
+            guard let managedObject = objects[objectId as NSString],
                   managedObject.isStillValid,
                   let object = managedObject.object as? T else {
                 return nil
@@ -147,7 +138,7 @@ public final class PowerAuthObjectRegister: PAJSModule {
     }
 
     /// Returns `true` if object with given identifier is still valid.
-    func containsObject(withId objectId: Any?) -> Bool {
+    func containsObject(withId objectId: String) -> Bool {
         return findObject(withId: objectId, as: AnyObject.self) != nil
     }
 
@@ -160,22 +151,15 @@ public final class PowerAuthObjectRegister: PAJSModule {
 
     /// Immediately release an object of the expected type, regardless of expiration policy.
     @discardableResult
-    func releaseObject<T: AnyObject>(withId objectId: Any?, as type: T.Type = AnyObject.self) -> T? {
+    func releaseObject<T: AnyObject>(withId objectId: String, as type: T.Type = AnyObject.self) -> T? {
         return synchronized {
-            guard let registeredId = translateObjectId(objectId),
-                  let object = objects[registeredId]?.object as? T else {
+            guard let object = objects[objectId as NSString]?.object as? T else {
                 return nil
             }
-            objects[registeredId] = nil
+            objects[objectId as NSString] = nil
             scheduleCleanup()
             return object
         }
-    }
-
-    /// Validate whether provided object is a valid application specific object identifier. The object ID can be invalid
-    /// in case that it's not provided or is empty string.
-    func isValidObjectId(_ objectId: Any?) -> Bool {
-        return translateObjectId(objectId) != nil
     }
 
     #if DEBUG
@@ -209,18 +193,10 @@ public final class PowerAuthObjectRegister: PAJSModule {
         case find, use, touch
     }
 
-    private func synchronized<R>(_ block: () -> R) -> R {
+    private func synchronized<R>(_ block: () throws -> R) rethrows -> R {
         lock.lock()
         defer { lock.unlock() }
-        return block()
-    }
-
-    /// Translate object ID into key to register. Returns `nil` for invalid IDs passed from JavaScript.
-    private func translateObjectId(_ objectId: Any?) -> NSString? {
-        guard let stringId = objectId as? NSString, stringId.length > 0 else {
-            return nil
-        }
-        return stringId
+        return try block()
     }
 
     private func isOwner(_ expectedOwner: AnyObject, registeredWithId ownerId: String) -> Bool {
@@ -230,9 +206,8 @@ public final class PowerAuthObjectRegister: PAJSModule {
         return owner.object === expectedOwner
     }
 
-    private func accessObject<T: AnyObject>(_ objectId: Any?, as type: T.Type, access: Access) -> T? {
-        guard let registeredId = translateObjectId(objectId),
-              let managedObject = objects[registeredId],
+    private func accessObject<T: AnyObject>(_ objectId: String, as type: T.Type, access: Access) -> T? {
+        guard let managedObject = objects[objectId as NSString],
               let object = managedObject.object as? T,
               managedObject.isStillValid else {
             return nil

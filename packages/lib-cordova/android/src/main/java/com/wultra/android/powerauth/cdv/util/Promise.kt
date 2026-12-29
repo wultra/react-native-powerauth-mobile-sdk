@@ -1,9 +1,6 @@
 package com.wultra.android.powerauth.cdv.util
 
 import org.apache.cordova.CallbackContext
-import org.apache.cordova.PluginResult
-import org.apache.cordova.PluginResult.Status
-import org.json.JSONArray
 import org.json.JSONObject
 
 class Promise(
@@ -15,20 +12,13 @@ class Promise(
    * @param value Object
    */
   fun resolve(value: Any?) {
-    when (value) {
-      null -> callbackContext.sendPluginResult(PluginResult(Status.OK, null as String?))
-      is Int -> callbackContext.success(value)
-      // Cordova supports only Int and Float numeric plugin results. A String preserves
-      // the full precision and is converted back to Number in the public JS API.
-      is Double -> callbackContext.success(value.toString())
-      is String -> callbackContext.success(value)
-      is Boolean -> callbackContext.sendPluginResult(PluginResult(Status.OK, value))
-      is Collection<*> -> callbackContext.success(JSONArray(value))
-      is Map<*,*> -> callbackContext.success(JSONObject(value))
-      is ReadableMap -> callbackContext.sendPluginResult(PluginResult(Status.OK, JSONObject(value.toHashMap().toMap())))
-      is ReadableArray -> callbackContext.sendPluginResult(PluginResult(Status.OK, JSONArray(value.toArrayList())))
-      else -> throw IllegalArgumentException("Unknown value passed to promise ${value::class}")
+    val json = when (value) {
+      is ReadableMap -> value.toHashMap()
+      is ReadableArray -> value.toArrayList()
+      else -> value
     }
+    // The envelope keeps the type of every value, including null, Boolean and Double.
+    callbackContext.success(JSONObject().put("result", JSONObject.wrap(json)))
   }
 
   private fun buildErrorJson(code: String?, message: String?, userInfo: WritableMap?): JSONObject {

@@ -20,10 +20,7 @@ import com.wultra.android.powerauth.bridge.Promise
 import io.getlime.security.powerauth.core.CryptoUtils
 import android.util.Base64
 
-class PowerAuthCryptoUtilsJsModule() : BaseJavaJsModule {
-    override fun getName(): String {
-        return "PowerAuthCryptoUtils"
-    }
+class PowerAuthCryptoUtilsJsModule {
 
     @JsApiMethod
     fun hashSha256(input: String, promise: Promise) {

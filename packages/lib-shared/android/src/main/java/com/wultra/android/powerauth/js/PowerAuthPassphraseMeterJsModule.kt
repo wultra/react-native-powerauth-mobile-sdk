@@ -20,11 +20,7 @@ import com.wultra.android.powerauth.bridge.Arguments
 import com.wultra.android.powerauth.bridge.Dynamic
 import com.wultra.android.powerauth.bridge.Promise
 
-class PowerAuthPassphraseMeterJsModule(private val passwordJsModule: PowerAuthPasswordJsModule) :
-    BaseJavaJsModule {
-    override fun getName(): String {
-        return "PowerAuthPassphraseMeter"
-    }
+class PowerAuthPassphraseMeterJsModule(private val passwordJsModule: PowerAuthPasswordJsModule) {
 
     @JsApiMethod
     fun testPin(password: Dynamic?, promise: Promise) {

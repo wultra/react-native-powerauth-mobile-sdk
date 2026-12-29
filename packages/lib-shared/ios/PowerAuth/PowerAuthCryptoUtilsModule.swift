@@ -17,39 +17,33 @@
 import Foundation
 import PowerAuth2
 
-@objc(PowerAuthCryptoUtilsModule)
-public final class PowerAuthCryptoUtilsModule: PAJSModule {
+final class PowerAuthCryptoUtilsModule: PAJSModule {
 
-    @objc(hashSha256:resolve:reject:)
-    func hashSha256(_ input: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        guard let inputBase64 = input as? String else {
-            reject(PAJSErrorCode.wrongParameter, "Input cannot be converted to String.", nil)
-            return
+    func call(_ method: String, _ args: PAJSArguments, _ promise: PAJSPromise) throws {
+        switch method {
+        case "hashSha256":
+            guard let data = PAJS.decodeBase64(try args.required(0)) else {
+                throw PAJSError.wrongParameter("Input is not valid Base64.")
+            }
+            promise.resolve(PowerAuthCoreCryptoUtils.hashSha256(data).base64EncodedString())
+        case "randomBytes":
+            promise.resolve(try randomBytes(args.required(0)).base64EncodedString())
+        default:
+            throw PAJSError.unknownMethod(method)
         }
-        guard let decoded = PAJS.decodeBase64(inputBase64) else {
-            reject(PAJSErrorCode.wrongParameter, "Input is not valid Base64.", nil)
-            return
-        }
-        resolve(PowerAuthCoreCryptoUtils.hashSha256(decoded).base64EncodedString())
     }
 
-    @objc(randomBytes:resolve:reject:)
-    func randomBytes(_ length: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        let length = (length as? NSNumber)?.intValue ?? 0
-        if length < 0 {
-            reject(PAJSErrorCode.wrongParameter, "Length must be a non-negative integer", nil)
-            return
+    private func randomBytes(_ length: Int) throws -> Data {
+        guard length >= 0 else {
+            throw PAJSError.wrongParameter("Length must be a non-negative integer")
         }
-        // Handle zero-length explicitly to return valid Base64 for empty data and avoid calling underlying generator with 0
+        // The generator must not be called with zero length.
         if length == 0 {
-            resolve("")
-            return
+            return Data()
         }
         guard let data = PowerAuthCoreCryptoUtils.randomBytes(UInt(length)) else {
-            let error = NSError(domain: NSOSStatusErrorDomain, code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to generate random bytes"])
-            PAJS.processError(error, reject: reject)
-            return
+            throw PAJSError(PAJSErrorCode.unknownError, "Failed to generate random bytes")
         }
-        resolve(data.base64EncodedString())
+        return data
     }
 }

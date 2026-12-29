@@ -14,9 +14,11 @@
 // limitations under the License.
 //
 
-import { NativeModulesProvider } from "../internal/NativeModulesProvider";
+import { nativeModule } from "../internal/NativeModule";
+import { PowerAuthNativeObject } from "../model/PowerAuthNativeObject";
+import { NativeObjectRegisterIfc } from "./NativeObjectRegisterIfc";
 
 /**
  * Instance of native object register.
  */
-export const NativeObjectRegister = NativeModulesProvider.PowerAuthObjectRegister;
+export const NativeObjectRegister = nativeModule<NativeObjectRegisterIfc & PowerAuthNativeObject>("PowerAuthObjectRegister");

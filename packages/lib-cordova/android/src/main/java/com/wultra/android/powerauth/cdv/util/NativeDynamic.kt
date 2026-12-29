@@ -1,60 +1,29 @@
 package com.wultra.android.powerauth.cdv.util
 
-import org.json.JSONArray
-import org.json.JSONObject
-
+import com.wultra.android.powerauth.bridge.toReadableType
 
 /**
- * Implementation of dynamic type.
+ * Implementation of dynamic type, based on Kotlin collections.
  */
-class NativeDynamic(val data: Any?) : Dynamic {
+class NativeDynamic(private val data: Any?) : Dynamic {
 
-    private val resolvedType: ReadableType = when (data) {
-        null -> ReadableType.Null
-        is Boolean -> ReadableType.Boolean
-        is Int -> ReadableType.Number
-        is Double -> ReadableType.Number
-        is String -> ReadableType.String
-        is JSONArray -> ReadableType.Array
-        is JSONObject -> ReadableType.Map
-        is HashMap<*,*> -> ReadableType.Map
-        else -> throw IllegalArgumentException("Unknown dynamic type ${data::class}")
-    }
+    override val type: ReadableType = data.toReadableType()
 
-    override val type: ReadableType
-        get() = resolvedType
+    override val isNull: Boolean = data == null
 
-    override val isNull: Boolean
-        get() = false
+    @Suppress("UNCHECKED_CAST")
+    override fun asArray(): ReadableArray = ReadableNativeArray(data as List<Any?>)
 
-    override fun asArray(): ReadableArray {
-        return ReadableNativeArray(data as JSONArray)
-    }
+    override fun asBoolean(): Boolean = data as Boolean
 
-    override fun asBoolean(): Boolean {
-        return data as Boolean
-    }
+    override fun asDouble(): Double = (data as Number).toDouble()
 
-    override fun asDouble(): Double {
-        return data as Double
-    }
+    override fun asInt(): Int = (data as Number).toInt()
 
-    override fun asInt(): Int {
-        return data as Int
-    }
+    @Suppress("UNCHECKED_CAST")
+    override fun asMap(): ReadableMap = ReadableNativeMap(data as Map<String, Any?>)
 
-    override fun asMap(): ReadableMap {
-        if (data is JSONObject) {
-            return ReadableNativeMap(data)
-        } else {
-            @Suppress("UNCHECKED_CAST")
-            return ReadableNativeMap(data as Map<String, Any?>)
-        }
-    }
-
-    override fun asString(): String {
-        return data as String
-    }
+    override fun asString(): String = data as String
 
     override fun recycle() {
         // no op

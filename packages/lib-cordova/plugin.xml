@@ -15,36 +15,12 @@
         <!-- Base Configuration -->
         <config-file target="res/xml/config.xml" parent="/*" >
             <preference name="GradlePluginKotlinEnabled" value="true" />
-            <feature name="PowerAuthModule">
-                <param name="android-package" value="com.wultra.android.powerauth.cordova.plugin.PowerAuthModule" />
-            </feature>
-            <feature name="PowerAuthObjectRegister">
-                <param name="android-package" value="com.wultra.android.powerauth.cordova.plugin.PowerAuthObjectRegister" />
-            </feature>
-            <feature name="PowerAuthPassphraseMeterModule">
-                <param name="android-package" value="com.wultra.android.powerauth.cordova.plugin.PowerAuthPassphraseMeterModule" />
-            </feature>
-            <feature name="PowerAuthPasswordModule">
-                <param name="android-package" value="com.wultra.android.powerauth.cordova.plugin.PowerAuthPasswordModule" />
-            </feature>
-            <feature name="PowerAuthEncryptorModule">
-                <param name="android-package" value="com.wultra.android.powerauth.cordova.plugin.PowerAuthEncryptorModule" />
-            </feature>
-            <feature name="PowerAuthCryptoUtilsModule">
-                <param name="android-package" value="com.wultra.android.powerauth.cordova.plugin.PowerAuthCryptoUtilsModule" />
-            </feature>
-            <feature name="PowerAuthStorageUtilsModule">
-                <param name="android-package" value="com.wultra.android.powerauth.cordova.plugin.PowerAuthStorageUtilsModule" />
+            <feature name="PowerAuth">
+                <param name="android-package" value="com.wultra.android.powerauth.cordova.plugin.PowerAuthPlugin" />
             </feature>
         </config-file>
         <config-file target="AndroidManifest.xml" parent="/*" />
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/PowerAuthModule.kt" target-dir="java/com/wultra/android/powerauth/cdv/" />
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/PowerAuthObjectRegister.kt" target-dir="java/com/wultra/android/powerauth/cdv/" />
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/PowerAuthPassphraseMeterModule.kt" target-dir="java/com/wultra/android/powerauth/cdv/" />
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/PowerAuthPasswordModule.kt" target-dir="java/com/wultra/android/powerauth/cdv/" />
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/PowerAuthEncryptorModule.kt" target-dir="java/com/wultra/android/powerauth/cdv/" />
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/PowerAuthCryptoUtilsModule.kt" target-dir="java/com/wultra/android/powerauth/cdv/" />
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/PowerAuthStorageUtilsModule.kt" target-dir="java/com/wultra/android/powerauth/cdv/" />
+        <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/PowerAuthPlugin.kt" target-dir="java/com/wultra/android/powerauth/cdv/" />
 
         <source-file src="android/src/main/java/com/wultra/android/powerauth/bridge/Aliases.kt" target-dir="java/com/wultra/android/powerauth/bridge" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/bridge/Mappings.kt" target-dir="java/com/wultra/android/powerauth/bridge" />
@@ -64,15 +40,16 @@
         <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/util/WritableNativeArray.kt" target-dir="java/com/wultra/android/powerauth/cdv/util" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/cdv/util/WritableNativeMap.kt" target-dir="java/com/wultra/android/powerauth/cdv/util" />
 
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/js/ActivityAwareModule.kt" target-dir="java/com/wultra/android/powerauth/js" />
-        <source-file src="android/src/main/java/com/wultra/android/powerauth/js/BaseJavaJsModule.kt" target-dir="java/com/wultra/android/powerauth/js" />
+        <source-file src="android/src/main/java/com/wultra/android/powerauth/js/ActivityProvider.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/Constants.java" target-dir="com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/DataFormat.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/Errors.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/IManagedObject.kt" target-dir="java/com/wultra/android/powerauth/js" />
+        <source-file src="android/src/main/java/com/wultra/android/powerauth/js/JsArguments.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/ManagedAny.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/ObjectRegisterJs.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/PinTester.java" target-dir="com/wultra/android/powerauth/js" />
+        <source-file src="android/src/main/java/com/wultra/android/powerauth/js/PowerAuthBridge.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/PowerAuthEncryptorJsModule.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/PowerAuthJsModule.kt" target-dir="java/com/wultra/android/powerauth/js" />
         <source-file src="android/src/main/java/com/wultra/android/powerauth/js/PowerAuthPassphraseMeterJsModule.kt" target-dir="java/com/wultra/android/powerauth/js" />
@@ -87,27 +64,8 @@
     </platform>
     <platform name="ios" package="swift">
         <config-file target="config.xml" parent="/*">
-            <feature name="PowerAuthModule">
-                <param name="ios-package" value="PowerAuthModule"/>
-            </feature>
-            <feature name="PowerAuthObjectRegister">
-                <param name="ios-package" value="PowerAuthObjectRegister"/>
-                 <param name="onload" value="true" />
-            </feature>
-            <feature name="PowerAuthPassphraseMeterModule">
-                <param name="ios-package" value="PowerAuthPassphraseMeterModule"/>
-            </feature>
-            <feature name="PowerAuthPasswordModule">
-                <param name="ios-package" value="PowerAuthPasswordModule"/>
-            </feature>
-            <feature name="PowerAuthEncryptorModule">
-                <param name="ios-package" value="PowerAuthEncryptorModule"/>
-            </feature>
-            <feature name="PowerAuthCryptoUtilsModule">
-                <param name="ios-package" value="PowerAuthCryptoUtilsModule"/>
-            </feature>
-            <feature name="PowerAuthStorageUtilsModule">
-                <param name="ios-package" value="PowerAuthStorageUtilsModule"/>
+            <feature name="PowerAuth">
+                <param name="ios-package" value="PowerAuthPlugin"/>
             </feature>
             <preference name="deployment-target" value="15.0" />
             <preference name="UseSwiftLanguageVersion" value="5" />

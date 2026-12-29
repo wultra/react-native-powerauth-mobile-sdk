@@ -39,6 +39,9 @@ import { PowerAuth_EncryptorTests } from "./PowerAuth_Encryptor.test";
 import { PowerAuth_TimeSyncTests } from "./PowerAuth_TimeSync.test";
 import { PowerAuth_UserInfoTest } from "./PowerAuth_UserInfo.test";
 import { PowerAuth_CryptoUtilsTest } from "./PowerAuth_CryptoUtils.test";
+import { PowerAuth_StorageUtilsTest } from "./PowerAuth_StorageUtils.test";
+import { NativeBridgeTests } from "./NativeBridge.test";
+import { LiftPowerAuthSdkTests } from "./LiftPowerAuthSdk.test";
 import { PowerAuth_ErrorDataTests } from "./PowerAuth_ErrorData.test";
 import { PowerAuth_ProtocolUpgradeTests, PowerAuth_ProtocolUpgradeBiometryTests } from "./PowerAuth_ProtocolUpgrade.test";
 import { PowerAuth_SecureVaultTests } from "./PowerAuth_SecureVault.test";
@@ -106,7 +109,11 @@ export function getLibraryTests(): TestSuite[] {
         new PowerAuthPasswordTests(),
         new PowerAuthPassphraseMeterTests(),
         new NativeObjectRegisterTests(),
-        new PowerAuth_CryptoUtilsTest()
+        new PowerAuth_CryptoUtilsTest(),
+        new PowerAuth_StorageUtilsTest(),
+        new NativeBridgeTests(),
+        // Native PowerAuthSDK object is accessible only on React Native.
+        ...("cordova" in globalThis ? [] : [new LiftPowerAuthSdkTests()])
     ]
 }
 

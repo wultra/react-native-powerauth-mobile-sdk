@@ -17,78 +17,26 @@
 import Foundation
 import PowerAuth2
 
-/// Promise resolve block, compatible with React Native's `RCTPromiseResolveBlock`.
-typealias PAJSResolveBlock = (Any?) -> Void
-/// Promise reject block, compatible with React Native's `RCTPromiseRejectBlock`.
-typealias PAJSRejectBlock = (String?, String?, Error?) -> Void
+/// Data format requested by the application.
+enum PAJSDataFormat {
+    /// Plain string
+    case utf8
+    /// Base64 encoded string
+    case base64
+}
 
 /// Namespace for helper functions shared by all bridge modules.
 enum PAJS {
-
-    /// Data format requested by the application.
-    enum DataFormat {
-        /// Plain string
-        case utf8
-        /// Base64 encoded string
-        case base64
-    }
-
-    /// Converts a JavaScript value into a boolean. Values other than numbers and strings are `false`.
-    static func bool(_ value: Any?) -> Bool {
-        return (value as? NSNumber)?.boolValue ?? (value as? NSString)?.boolValue ?? false
-    }
 
     /// Converts an optional value into a value that is `null` in JavaScript when missing.
     static func nullable(_ value: Any?) -> Any {
         return value ?? NSNull()
     }
 
-    /// Converts data format into `DataFormat`. Missing format means UTF-8. Returns `nil` and
-    /// calls the reject block if the format is invalid.
-    static func dataFormat(_ format: Any?, reject: PAJSRejectBlock) -> DataFormat? {
-        guard let format = format else {
-            return .utf8
-        }
-        switch format as? String {
-        case "UTF8": return .utf8
-        case "BASE64": return .base64
-        default:
-            reject(PAJSErrorCode.wrongParameter, "Invalid data format specified", nil)
-            return nil
-        }
-    }
-
-    /// Converts a string into data, depending on data format. Missing value produces empty data.
-    /// Returns `nil` and calls the reject block if the value is not a string or if the conversion failed.
-    static func decodeData(_ value: Any?, format: DataFormat, reject: PAJSRejectBlock) -> Data? {
-        guard let value = value else {
-            return Data()
-        }
-        guard let value = value as? NSString else {
-            reject(PAJSErrorCode.wrongParameter, "Data must be a string.", nil)
-            return nil
-        }
-        switch format {
-        case .utf8:
-            // NSString conversion fails on unpaired surrogates instead of replacing them.
-            guard let result = value.data(using: String.Encoding.utf8.rawValue) else {
-                reject(PAJSErrorCode.wrongParameter, "Failed to convert string into UTF8 encoded data", nil)
-                return nil
-            }
-            return result
-        case .base64:
-            guard let result = decodeBase64(value, options: .ignoreUnknownCharacters) else {
-                reject(PAJSErrorCode.wrongParameter, "Failed to decode Base64 encoded data.", nil)
-                return nil
-            }
-            return result
-        }
-    }
-
-    /// Decodes a Base64 string. Returns `nil` if the value is not a string or is malformed.
-    static func decodeBase64(_ value: Any?, options: NSData.Base64DecodingOptions = []) -> Data? {
+    /// Decodes a Base64 string. Returns `nil` if the string is malformed.
+    static func decodeBase64(_ value: String, options: NSData.Base64DecodingOptions = []) -> Data? {
         // Swift `Data` accepts some malformed strings, or drops everything after the first padding. `NSData` doesn't.
-        return (value as? String).flatMap { NSData(base64Encoded: $0, options: options) as Data? }
+        return NSData(base64Encoded: value, options: options) as Data?
     }
 
     /// Removes `NSNull` values from the object and from all nested dictionaries.
@@ -101,66 +49,66 @@ enum PAJS {
         }
         return object
     }
+}
 
-    /// Converts a JavaScript number into a time interval in milliseconds. A custom interval is accepted only in
-    /// DEBUG builds and cannot exceed the default value; release builds always use the default value.
-    static func timeInterval(_ anyValue: Any?, defaultValue: Int) -> Int {
-        #if DEBUG
-        if let time = (anyValue as? NSNumber)?.uintValue, time != 0 {
-            return Int(min(time, UInt(defaultValue)))
+extension PAJSArguments {
+
+    /// Returns the string argument converted to data. Throws if the argument is missing or the conversion failed.
+    func requiredData(_ index: Int, _ format: PAJSDataFormat) throws -> Data {
+        // NSString conversion fails on unpaired surrogates instead of replacing them.
+        let value: NSString = try required(index)
+        switch format {
+        case .utf8:
+            guard let result = value.data(using: String.Encoding.utf8.rawValue) else {
+                throw PAJSError.wrongParameter("Failed to convert string into UTF8 encoded data")
+            }
+            return result
+        case .base64:
+            guard let result = PAJS.decodeBase64(value as String, options: .ignoreUnknownCharacters) else {
+                throw PAJSError.wrongParameter("Failed to decode Base64 encoded data.")
+            }
+            return result
         }
-        #endif
-        return defaultValue
+    }
+
+    /// Returns the string argument converted to data, or empty data if the argument is missing.
+    func optionalData(_ index: Int, _ format: PAJSDataFormat) throws -> Data {
+        return self[index] == nil ? Data() : try requiredData(index, format)
     }
 }
 
 extension PowerAuthObjectRegister {
 
-    /// Translates an object into `PowerAuthPassword` and marks the registered password as used.
-    /// Calls the reject block and returns `nil` if no such conversion is possible.
-    func usePassword(_ anyPassword: Any?, reject: PAJSRejectBlock) -> PowerAuthPassword? {
-        return findPassword(anyPassword, reject: reject, use: true)
-    }
-
-    /// Translates an object into `PowerAuthPassword` and prolongs the registered password's lifetime.
-    /// Calls the reject block and returns `nil` if no such conversion is possible.
-    func touchPassword(_ anyPassword: Any?, reject: PAJSRejectBlock) -> PowerAuthPassword? {
-        return findPassword(anyPassword, reject: reject, use: false)
-    }
-
-    /// Translates an instance identifier into a configured `PowerAuthSDK`.
-    /// Calls the reject block and returns `nil` if no such instance is configured.
-    func powerAuthSdk(_ anyId: Any?, reject: PAJSRejectBlock) -> PowerAuthSDK? {
-        guard isValidObjectId(anyId) else {
-            reject(PAJSErrorCode.wrongParameter, "PowerAuth instance identifier is missing or empty string", nil)
-            return nil
+    /// Returns the configured `PowerAuthSDK` instance.
+    func powerAuthSdk(_ instanceId: String) throws -> PowerAuthSDK {
+        guard !instanceId.isEmpty else {
+            throw PAJSError.wrongParameter("PowerAuth instance identifier is an empty string")
         }
-        guard let sdk = findObject(withId: anyId, as: PowerAuthSDK.self) else {
-            reject(PAJSErrorCode.instanceNotConfigured, "PowerAuth instance is not configured.", nil)
-            return nil
+        guard let sdk = findObject(withId: instanceId, as: PowerAuthSDK.self) else {
+            throw PAJSError(PAJSErrorCode.instanceNotConfigured, "PowerAuth instance is not configured.")
         }
         return sdk
     }
 
-    private func findPassword(_ anyPassword: Any?, reject: PAJSRejectBlock, use: Bool) -> PowerAuthPassword? {
-        if let password = anyPassword as? String {
+    /// Converts a JavaScript string or `{ objectId }` into `PowerAuthPassword` and marks the registered password as used.
+    func usePassword(_ value: Any?) throws -> PowerAuthPassword {
+        return try findPassword(value) { useObject(withId: $0, as: PowerAuthPassword.self) }
+    }
+
+    /// Converts a JavaScript string or `{ objectId }` into `PowerAuthPassword` and prolongs the registered password's lifetime.
+    func touchPassword(_ value: Any?) throws -> PowerAuthPassword {
+        return try findPassword(value) { touchObject(withId: $0, as: PowerAuthPassword.self) }
+    }
+
+    private func findPassword(_ value: Any?, access: (String) -> PowerAuthPassword?) throws -> PowerAuthPassword {
+        if let password = value as? String {
             return PowerAuthPassword(string: password)
         }
-        guard let dictionary = anyPassword as? [String: Any] else {
-            reject(PAJSErrorCode.wrongParameter, "PowerAuthPassword or string is required", nil)
-            return nil
+        guard let objectId = (value as? [String: Any])?["objectId"] as? String else {
+            throw PAJSError.wrongParameter("PowerAuthPassword or string is required")
         }
-        guard let passwordObjectId = dictionary["objectId"] else {
-            // Wrong object is passed, or PowerAuthPassword JavaScript object is not initialized yet.
-            reject(PAJSErrorCode.wrongParameter, "PowerAuthPassword is not initialized", nil)
-            return nil
-        }
-        let password = use
-            ? useObject(withId: passwordObjectId, as: PowerAuthPassword.self)
-            : touchObject(withId: passwordObjectId, as: PowerAuthPassword.self)
-        guard let password = password else {
-            reject(PAJSErrorCode.invalidNativeObject, "PowerAuthPassword object is no longer valid", nil)
-            return nil
+        guard let password = access(objectId) else {
+            throw PAJSError(PAJSErrorCode.invalidNativeObject, "PowerAuthPassword object is no longer valid")
         }
         return password
     }

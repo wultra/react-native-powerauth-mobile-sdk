@@ -26,7 +26,7 @@ import io.getlime.security.powerauth.keychain.KeychainProtection
 
 class PowerAuthStorageUtilsJsModule(
     private val context: Context
-) : BaseJavaJsModule {
+) {
 
     companion object {
         private const val STORAGE_TYPE_SECURE = "SECURE"
@@ -38,9 +38,6 @@ class PowerAuthStorageUtilsJsModule(
     private var keychain: Keychain? = null
     private var standardPrefs: SharedPreferences? = null
 
-    override fun getName(): String {
-        return "PowerAuthStorageUtils"
-    }
 
     @JsApiMethod
     fun setString(key: String, value: String, storageType: String, promise: Promise) {

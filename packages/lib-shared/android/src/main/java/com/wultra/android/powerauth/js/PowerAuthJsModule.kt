@@ -16,7 +16,6 @@
 package com.wultra.android.powerauth.js
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -40,7 +39,7 @@ class PowerAuthJsModule(
     private val activityProvider: ActivityProvider,
     private val objectRegister: ObjectRegisterJs,
     private val passwordModule: PowerAuthPasswordJsModule
-) : BaseJavaJsModule, ActivityAwareModule {
+) {
 
     private val configurationLock = Any()
 
@@ -49,14 +48,7 @@ class PowerAuthJsModule(
         data.oldPassword.destroy()
     }
 
-    // React integration
-    override fun getName(): String {
-        return "PowerAuth"
-    }
 
-    override fun getCurrentActivity(): Activity {
-        return activityProvider.getActivity()
-    }
 
     @JsApiMethod
     fun isConfigured(instanceId: String, promise: Promise) {
@@ -183,7 +175,7 @@ class PowerAuthJsModule(
         synchronized(configurationLock) {
             try {
                 unregisterPowerAuthInstance(instanceId)
-                promise.resolve(null)
+                promise.resolve(true)
             } catch (e: PowerAuthErrorException) {
                 Errors.rejectPromise(promise, e)
             }
@@ -296,7 +288,7 @@ class PowerAuthJsModule(
         val context = this.context
         this.usePowerAuthOnMainThread(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             val biometricPrompt = if (upgradeBiometry) {
-                val fragmentActivity = getCurrentActivity() as FragmentActivity?
+                val fragmentActivity = activityProvider.getActivity() as FragmentActivity?
                     ?: throw IllegalStateException("Current fragment activity is not available")
                 PowerAuthBiometricPrompt.noPromptForBiometricKeySetup(fragmentActivity)
             } else {
@@ -853,45 +845,6 @@ class PowerAuthJsModule(
     }
 
     @JsApiMethod
-    fun changePassword(
-        instanceId: String,
-        oldPassword: Dynamic?,
-        newPassword: Dynamic?,
-        promise: Promise
-    ) {
-        val context = this.context
-        this.usePowerAuth(instanceId, promise, powerAuthBlock { sdk ->
-            val coreOldPassword = passwordModule.usePasswordCopy(oldPassword)
-            val coreNewPassword = try {
-                passwordModule.usePasswordCopy(newPassword)
-            } catch (t: Throwable) {
-                coreOldPassword.destroy()
-                throw t
-            }
-            val clear = {
-                coreOldPassword.destroy()
-                coreNewPassword.destroy()
-            }
-            try {
-                sdk.changePassword(context, coreOldPassword, coreNewPassword, object : IChangePasswordListener {
-                    override fun onPasswordChangeSucceed() {
-                        clear()
-                        promise.resolve(null)
-                    }
-
-                    override fun onPasswordChangeFailed(t: Throwable) {
-                        clear()
-                        Errors.rejectPromise(promise, t)
-                    }
-                })
-            } catch (t: Throwable) {
-                clear()
-                throw t
-            }
-        })
-    }
-
-    @JsApiMethod
     fun beginPasswordChange(
         instanceId: String,
         oldPassword: Dynamic?,
@@ -1011,7 +964,7 @@ class PowerAuthJsModule(
         val context: Context = this.context
         this.usePowerAuthOnMainThread(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             try {
-                val fragmentActivity = getCurrentActivity() as FragmentActivity?
+                val fragmentActivity = activityProvider.getActivity() as FragmentActivity?
                     ?: throw IllegalStateException("Current fragment activity is not available")
                 val biometricPrompt = buildBiometricPrompt(
                     fragmentActivity,
@@ -1302,7 +1255,7 @@ class PowerAuthJsModule(
         this.usePowerAuthOnMainThread(instanceId, promise, powerAuthBlock { sdk: PowerAuthSDK ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 try {
-                    val fragmentActivity = getCurrentActivity() as FragmentActivity?
+                    val fragmentActivity = activityProvider.getActivity() as FragmentActivity?
                         ?: throw WrapperException(
                             Errors.EC_REACT_NATIVE_ERROR,
                             "Current fragment activity is not available"
@@ -1706,7 +1659,7 @@ class PowerAuthJsModule(
             forPersist &&
             useBiometry
         ) {
-            val fragmentActivity = getCurrentActivity() as FragmentActivity?
+            val fragmentActivity = activityProvider.getActivity() as FragmentActivity?
                 ?: throw WrapperException(
                     Errors.EC_REACT_NATIVE_ERROR,
                     "Current fragment activity is not available"

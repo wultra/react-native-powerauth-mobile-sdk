@@ -17,72 +17,37 @@
 import Foundation
 import PowerAuth2
 
-@objc(PowerAuthStorageUtilsModule)
-public final class PowerAuthStorageUtilsModule: PAJSModule {
+final class PowerAuthStorageUtilsModule: PAJSModule {
 
-    private static let storageTypeSecure = "SECURE"
-    private static let storageTypeStandard = "STANDARD"
-    private static let keychainServiceName = "com.wultra.powerauth.jssdk.storageutils.secure"
-    private static let userDefaultsSuiteName = "com.wultra.powerauth.jssdk.storageutils.standard"
+    private lazy var keychain = PowerAuthKeychain(identifier: "com.wultra.powerauth.jssdk.storageutils.secure")
+    private lazy var userDefaults = UserDefaults(suiteName: "com.wultra.powerauth.jssdk.storageutils.standard")
 
-    private lazy var keychain = PowerAuthKeychain(identifier: Self.keychainServiceName)
-    private lazy var userDefaults = UserDefaults(suiteName: Self.userDefaultsSuiteName)
-
-    @objc(setString:value:storageType:resolve:reject:)
-    func setString(_ key: Any?, value: Any?, storageType: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        // NSString keeps the value unchanged; its UTF-8 conversion fails on unpaired surrogates.
-        let value = value as? NSString
-        withStorage(key, storageType, reject: reject) { key, secure in
-            if secure {
-                guard let data = value?.data(using: String.Encoding.utf8.rawValue) else {
-                    reject(PAJSErrorCode.wrongParameter, "Failed to convert string into UTF8 encoded data", nil)
-                    return
-                }
-                switch keychain.addValue(data, forKey: key) {
-                case .ok:
-                    resolve(NSNull())
-                case .duplicate:
-                    if keychain.updateValue(data, forKey: key) == .ok {
-                        resolve(NSNull())
-                    } else {
-                        reject(PAJSErrorCode.encryptionError, "Failed to update value in Keychain", nil)
-                    }
-                default:
-                    reject(PAJSErrorCode.encryptionError, "Failed to store value in Keychain", nil)
-                }
+    func call(_ method: String, _ args: PAJSArguments, _ promise: PAJSPromise) throws {
+        switch method {
+        case "setString":
+            let key = try key(args)
+            if try isSecure(args.required(2)) {
+                try setSecureValue(args.requiredData(1, .utf8), forKey: key)
             } else {
+                // NSString keeps the value unchanged, including unpaired surrogates.
+                let value: NSString = try args.required(1)
                 userDefaults?.set(value, forKey: key)
                 userDefaults?.synchronize()
-                resolve(NSNull())
             }
-        }
-    }
-
-    @objc(getString:storageType:resolve:reject:)
-    func getString(_ key: Any?, storageType: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withStorage(key, storageType, reject: reject) { key, secure in
-            if secure {
-                if let data = keychain.data(forKey: key, status: nil) {
-                    resolve(String(data: data, encoding: .utf8))
-                } else {
-                    resolve(NSNull())
-                }
+            promise.resolve(nil)
+        case "getString":
+            let key = try key(args)
+            if try isSecure(args.required(1)) {
+                promise.resolve(keychain.data(forKey: key, status: nil).flatMap { String(data: $0, encoding: .utf8) })
             } else {
-                resolve(PAJS.nullable(userDefaults?.string(forKey: key)))
+                promise.resolve(userDefaults?.string(forKey: key))
             }
-        }
-    }
-
-    @objc(exists:storageType:resolve:reject:)
-    func exists(_ key: Any?, storageType: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withStorage(key, storageType, reject: reject) { key, secure in
-            resolve(contains(key, secure: secure))
-        }
-    }
-
-    @objc(remove:storageType:resolve:reject:)
-    func remove(_ key: Any?, storageType: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
-        withStorage(key, storageType, reject: reject) { key, secure in
+        case "exists":
+            let key = try key(args)
+            promise.resolve(contains(key, secure: try isSecure(args.required(1))))
+        case "remove":
+            let key = try key(args)
+            let secure = try isSecure(args.required(1))
             let existed = contains(key, secure: secure)
             if secure {
                 _ = keychain.deleteData(forKey: key)
@@ -90,22 +55,36 @@ public final class PowerAuthStorageUtilsModule: PAJSModule {
                 userDefaults?.removeObject(forKey: key)
                 userDefaults?.synchronize()
             }
-            resolve(existed)
+            promise.resolve(existed)
+        default:
+            throw PAJSError.unknownMethod(method)
         }
     }
 
-    // MARK: - Private
-
-    /// Validates the key and storage type, then calls the action with the key and `true` for secure storage.
-    private func withStorage(_ key: Any?, _ storageType: Any?, reject: PAJSRejectBlock, action: (String, Bool) -> Void) {
-        guard let key = key as? String, !key.isEmpty else {
-            reject(PAJSErrorCode.wrongParameter, "Key cannot be empty", nil)
-            return
+    /// Returns the key passed in the first argument.
+    private func key(_ args: PAJSArguments) throws -> String {
+        let key: String = try args.required(0)
+        guard !key.isEmpty else {
+            throw PAJSError.wrongParameter("Key cannot be empty")
         }
-        switch storageType as? String {
-        case Self.storageTypeSecure: action(key, true)
-        case Self.storageTypeStandard: action(key, false)
-        default: reject(PAJSErrorCode.wrongParameter, "Invalid storage type", nil)
+        return key
+    }
+
+    private func isSecure(_ storageType: String) throws -> Bool {
+        switch storageType {
+        case "SECURE": return true
+        case "STANDARD": return false
+        default: throw PAJSError.wrongParameter("Invalid storage type")
+        }
+    }
+
+    private func setSecureValue(_ value: Data, forKey key: String) throws {
+        var status = keychain.addValue(value, forKey: key)
+        if status == .duplicate {
+            status = keychain.updateValue(value, forKey: key)
+        }
+        guard status == .ok else {
+            throw PAJSError(PAJSErrorCode.encryptionError, "Failed to store value in Keychain")
         }
     }
 

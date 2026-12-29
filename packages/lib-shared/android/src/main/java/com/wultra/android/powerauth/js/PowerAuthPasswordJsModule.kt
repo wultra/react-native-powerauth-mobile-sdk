@@ -26,10 +26,7 @@ import io.getlime.security.powerauth.core.Password
 import java.util.Arrays
 import kotlin.math.min
 
-class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) : BaseJavaJsModule {
-    override fun getName(): String {
-        return "PowerAuthPassword"
-    }
+class PowerAuthPasswordJsModule(private val objectRegister: ObjectRegisterJs) {
 
     // JavaScript methods
     @JsApiMethod
