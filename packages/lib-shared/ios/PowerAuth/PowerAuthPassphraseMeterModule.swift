@@ -18,7 +18,7 @@ import Foundation
 import PowerAuth2
 
 @objc(PowerAuthPassphraseMeterModule)
-final class PowerAuthPassphraseMeterModule: PAJSModule {
+public final class PowerAuthPassphraseMeterModule: PAJSModule {
 
     @objc(testPin:resolve:reject:)
     func testPin(_ pin: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {

@@ -42,7 +42,7 @@ extension PowerAuthPasswordModule {
     }
 
     // Cordova dispatches the "isEqual" action to `isEqual:`, which is declared by NSObject.
-    override func isEqual(_ object: Any?) -> Bool {
+    public override func isEqual(_ object: Any?) -> Bool {
         guard let command = object as? CDVInvokedUrlCommand else {
             return super.isEqual(object)
         }

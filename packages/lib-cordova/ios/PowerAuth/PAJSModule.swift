@@ -20,17 +20,17 @@ import Foundation
 /// Base class of the shared bridge modules in Cordova. Cordova calls an action by invoking the plugin method
 /// named after the action. The `+Cordova` extensions implement these methods and forward the positional
 /// arguments to the shared implementation.
-class PAJSModule: CDVPlugin {
+public class PAJSModule: CDVPlugin {
 
     /// Object register shared by all modules. Available once the plugin is initialized.
     var objectRegister: PowerAuthObjectRegister!
 
-    override func pluginInitialize() {
+    public override func pluginInitialize() {
         super.pluginInitialize()
         setUpModule()
     }
 
-    override func dispose() {
+    public override func dispose() {
         tearDownModule()
         super.dispose()
     }

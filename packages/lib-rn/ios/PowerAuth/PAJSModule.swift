@@ -18,8 +18,9 @@ import Foundation
 import React
 
 /// Base class of the shared bridge modules in React Native. The modules and their methods are exported
-/// to JavaScript by `RCT_EXTERN_MODULE` declarations in the `PowerAuthBridge` directory.
-class PAJSModule: NSObject, RCTInitializing, RCTInvalidating {
+/// to JavaScript by `RCT_EXTERN_MODULE` declarations in the `PowerAuthBridge` directory. The declarations are in
+/// another target, so the classes must be public. Release builds hide internal classes from other targets.
+public class PAJSModule: NSObject, RCTInitializing, RCTInvalidating {
 
     /// Module registry injected by React Native.
     @objc weak var moduleRegistry: RCTModuleRegistry?
@@ -31,11 +32,11 @@ class PAJSModule: NSObject, RCTInitializing, RCTInvalidating {
         return false
     }
 
-    func initialize() {
+    public func initialize() {
         setUpModule()
     }
 
-    func invalidate() {
+    public func invalidate() {
         tearDownModule()
     }
 

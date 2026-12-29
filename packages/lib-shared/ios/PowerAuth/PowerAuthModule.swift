@@ -41,7 +41,7 @@ private final class PasswordChangeDataHandle: NSObject {
 }
 
 @objc(PowerAuthModule)
-final class PowerAuthModule: PAJSModule {
+public final class PowerAuthModule: PAJSModule {
 
     // MARK: - Configuration
 

@@ -18,7 +18,7 @@ import Foundation
 import PowerAuth2
 
 @objc(PowerAuthStorageUtilsModule)
-final class PowerAuthStorageUtilsModule: PAJSModule {
+public final class PowerAuthStorageUtilsModule: PAJSModule {
 
     private static let storageTypeSecure = "SECURE"
     private static let storageTypeStandard = "STANDARD"

@@ -18,7 +18,7 @@ import Foundation
 import PowerAuth2
 
 @objc(PowerAuthCryptoUtilsModule)
-final class PowerAuthCryptoUtilsModule: PAJSModule {
+public final class PowerAuthCryptoUtilsModule: PAJSModule {
 
     @objc(hashSha256:resolve:reject:)
     func hashSha256(_ input: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {

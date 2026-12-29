@@ -18,7 +18,7 @@ import Foundation
 import PowerAuth2
 
 @objc(PowerAuthPasswordModule)
-final class PowerAuthPasswordModule: PAJSModule {
+public final class PowerAuthPasswordModule: PAJSModule {
 
     @objc(initialize:ownerId:autoreleaseTime:resolve:reject:)
     func initialize(_ destroyAfterUse: Bool, ownerId: Any?, autoreleaseTime: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {

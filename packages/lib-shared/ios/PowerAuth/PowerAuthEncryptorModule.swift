@@ -18,7 +18,7 @@ import Foundation
 import PowerAuth2
 
 @objc(PowerAuthEncryptorModule)
-final class PowerAuthEncryptorModule: PAJSModule {
+public final class PowerAuthEncryptorModule: PAJSModule {
 
     @objc(initialize:ownerId:resolve:reject:)
     func initialize(_ scope: Any?, ownerId: Any?, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {

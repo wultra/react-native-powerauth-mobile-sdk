@@ -32,7 +32,7 @@ enum PAJSReleasePolicy {
 /// The object is identified by an unique identifier created at the time of registration
 /// or by application provided identifier.
 @objc(PowerAuthObjectRegister)
-final class PowerAuthObjectRegister: PAJSModule {
+public final class PowerAuthObjectRegister: PAJSModule {
 
     private let lock = NSLock()
     // Keys and tags are NSString to compare identifiers literally, like the JavaScript side does.
