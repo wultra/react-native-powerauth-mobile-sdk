@@ -178,19 +178,16 @@ public final class PowerAuthObjectRegister: PAJSModule {
         return translateObjectId(objectId) != nil
     }
 
-    /// Returns array with debug information about objects stored in the register. The method is available only
-    /// if library is compiled in DEBUG configuration.
+    #if DEBUG
+    /// Returns array with debug information about objects stored in the register.
     func debugDumpObjects(withTag tag: String?) -> [[String: Any]] {
-        #if DEBUG
         return synchronized {
             objects.values
                 .filter { tag == nil || $0.tag == tag as NSString? }
                 .map { $0.debugDump() }
         }
-        #else
-        return []
-        #endif
     }
+    #endif
 
     /// Set interval for internal cleanup job that removes objects that are not valid.
     /// Only the value in range 100 to 60000ms is accepted, otherwise the default period is used.
@@ -298,9 +295,8 @@ private final class PAJSManagedObject {
         self.object = object
         self.key = key
         self.tag = tag
-        // Only the first four policies are applied, like in the original implementation.
-        self.policies = Array(policies.prefix(4))
-        self.managedByOwner = self.policies.contains {
+        self.policies = policies
+        self.managedByOwner = policies.contains {
             if case .manual = $0 { return true }
             return false
         }

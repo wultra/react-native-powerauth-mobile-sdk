@@ -622,7 +622,7 @@ public final class PowerAuthModule: PAJSModule {
     @objc(verifyServerSignedData:data:signature:masterKey:resolve:reject:)
     func verifyServerSignedData(_ instanceId: Any?, data: Any?, signature: Any?, masterKey: Bool, resolve: @escaping PAJSResolveBlock, reject: @escaping PAJSRejectBlock) {
         withPowerAuth(instanceId, reject: reject) { powerAuth, _ in
-            guard let decodedSignature = (signature as? String).flatMap({ Data(base64Encoded: $0) }) else {
+            guard let decodedSignature = PAJS.decodeBase64(signature) else {
                 resolve(false)
                 return
             }
@@ -845,8 +845,9 @@ public final class PowerAuthModule: PAJSModule {
                     reject(PAJSErrorCode.reactNativeError, "Biometric key is missing after successful authentication.", nil)
                     return
                 }
-                // Own an independent secure-data copy beyond the callback authentication lifetime.
-                let managedData = PowerAuthData(secureData: PowerAuthSecureData(withData: customBiometryKey.sensitiveData))
+                // Own an independent secure-data copy beyond the callback authentication lifetime. Reading `sensitiveData`
+                // would leave another copy of the key in memory.
+                let managedData = PowerAuthData(secureData: customBiometryKey.copy() as! PowerAuthSecureData)
                 // If reusable authentication is going to be created, then "keep alive" release policy is applied.
                 // Basically, the data will be available up to 10 seconds from the last access.
                 // If authentication is not reusable, then dispose biometric key after its 1st use. We still need

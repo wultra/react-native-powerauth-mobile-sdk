@@ -77,13 +77,18 @@ enum PAJS {
             }
             return result
         case .base64:
-            // With this option, Swift `Data` silently drops everything after the first padding. `NSData` doesn't.
-            guard let result = NSData(base64Encoded: value as String, options: .ignoreUnknownCharacters) as Data? else {
+            guard let result = decodeBase64(value, options: .ignoreUnknownCharacters) else {
                 reject(PAJSErrorCode.wrongParameter, "Failed to decode Base64 encoded data.", nil)
                 return nil
             }
             return result
         }
+    }
+
+    /// Decodes a Base64 string. Returns `nil` if the value is not a string or is malformed.
+    static func decodeBase64(_ value: Any?, options: NSData.Base64DecodingOptions = []) -> Data? {
+        // Swift `Data` accepts some malformed strings, or drops everything after the first padding. `NSData` doesn't.
+        return (value as? String).flatMap { NSData(base64Encoded: $0, options: options) as Data? }
     }
 
     /// Removes `NSNull` values from the object and from all nested dictionaries.

@@ -71,8 +71,7 @@ extension PowerAuthObjectRegister {
             // The "create" command creates a new instance of managed object and returns its ID to JavaScript.
             let releasePolicy = (options["releasePolicy"] as? [Any])?.compactMap { $0 as? String } ?? []
             let policies: [PAJSReleasePolicy] = releasePolicy.compactMap { policy in
-                // The original implementation stored the parameter in an unsigned 24-bit field.
-                let param = ((policy.components(separatedBy: " ").last as NSString?)?.integerValue ?? 0) & 0xFF_FFFF
+                let param = policy.components(separatedBy: " ").last.flatMap { Int($0) } ?? 0
                 if policy == "manual" {
                     return .manual
                 } else if policy.hasPrefix("afterUse") {

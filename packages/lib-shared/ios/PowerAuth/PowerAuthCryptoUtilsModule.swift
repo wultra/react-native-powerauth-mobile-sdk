@@ -26,7 +26,7 @@ public final class PowerAuthCryptoUtilsModule: PAJSModule {
             reject(PAJSErrorCode.wrongParameter, "Input cannot be converted to String.", nil)
             return
         }
-        guard let decoded = Data(base64Encoded: inputBase64) else {
+        guard let decoded = PAJS.decodeBase64(inputBase64) else {
             reject(PAJSErrorCode.wrongParameter, "Input is not valid Base64.", nil)
             return
         }

@@ -64,7 +64,8 @@ public class PAJSModule: CDVPlugin {
     }
 
     private func send(_ status: CDVCommandStatus, _ message: String, _ command: CDVInvokedUrlCommand) {
-        commandDelegate.send(CDVPluginResult(status: status, messageAs: message), callbackId: command.callbackId)
+        // The delegate is gone if the web view controller was released while the action was running.
+        commandDelegate?.send(CDVPluginResult(status: status, messageAs: message), callbackId: command.callbackId)
     }
 }
 

@@ -80,6 +80,8 @@ export class PowerAuth_CryptoUtilsTest extends TestWithActivation {
             .toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER });
         await expect(async () => await PowerAuthCryptoUtils.hashSha256("**??=="))
             .toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER });
+        await expect(async () => await PowerAuthCryptoUtils.hashSha256("Z0=/"))
+            .toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER });
     }
 
     async testRandomData() {
