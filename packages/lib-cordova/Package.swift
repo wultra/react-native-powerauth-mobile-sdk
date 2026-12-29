@@ -30,9 +30,7 @@ let package = Package(
                 .product(name: "Cordova", package: "cordova-ios"),
                 .product(name: "PowerAuth2", package: "powerauth-mobile-sdk"),
             ],
-            path: "ios/PowerAuth",
-            exclude: ["Info.plist"],
-            publicHeadersPath: "."
+            path: "ios/PowerAuth"
         ),
     ]
 )

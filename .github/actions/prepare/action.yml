@@ -5,7 +5,7 @@ inputs:
   env-file:
     description: Contents of the testapp/.env file
     required: false
-    default: "empty"
+    default: ""
 
 runs:
   using: composite

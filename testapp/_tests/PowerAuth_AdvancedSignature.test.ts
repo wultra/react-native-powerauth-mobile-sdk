@@ -22,6 +22,7 @@ import {
     PowerAuthSignatureKeyId,
     PowerAuthSignatureKeyType
 } from "react-native-powerauth-mobile-sdk"
+import { Platform } from "react-native"
 import { expect } from "mobile-testbed"
 import type { CustomConfig } from "../src/IntegrationUtils"
 import { TestWithActivation } from "./helpers/TestWithActivation"
@@ -46,6 +47,16 @@ export class PowerAuth_AdvancedSignatureTests extends TestWithActivation {
         await this.sdk.verifyDigitalSignature(signature, data, PowerAuthSignatureKeyId.DEVICE_EC)
         await expect(async () => this.sdk.verifyDigitalSignature(signature, toBase64('different payload'), PowerAuthSignatureKeyId.DEVICE_EC))
             .toThrow({ errorCode: PowerAuthErrorCode.WRONG_SIGNATURE })
+    }
+
+    async testDataAppendedAfterBase64Padding() {
+        const data = toBase64('Hello')
+        expect(data.endsWith('=')).toBe(true)
+        const signature = await this.sdk.calculateDigitalSignature(this.credentials.knowledge, data, PowerAuthSignatureKeyId.DEVICE_EC)
+        await this.sdk.verifyDigitalSignature(signature, data, PowerAuthSignatureKeyId.DEVICE_EC)
+        // The appended data must not be ignored.
+        await expect(async () => this.sdk.verifyDigitalSignature(signature, data + data, PowerAuthSignatureKeyId.DEVICE_EC))
+            .toThrow()
     }
 
     async testDevicePublicKeys() {
@@ -167,6 +178,13 @@ export class PowerAuth_AdvancedSignatureTests extends TestWithActivation {
     async testCertificateSigningRequest() {
         if (!this.supportsMlDsa) {
             await expect(async () => this.sdk.createCertificateSigningRequest(this.credentials.knowledge, { CN: 'PowerAuth Test' }, [], PowerAuthSignatureKeyId.DEVICE_ML_DSA))
+                .toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER })
+        }
+        await expect(async () => this.sdk.createCertificateSigningRequest(this.credentials.knowledge, { CN: 'PowerAuth Test' }, [null as unknown as string], PowerAuthSignatureKeyId.DEVICE_EC))
+            .toThrow()
+        // Android ignores names that are not strings.
+        if (Platform.OS === 'ios') {
+            await expect(async () => this.sdk.createCertificateSigningRequest(this.credentials.knowledge, { CN: 'PowerAuth Test', O: 1 as unknown as string }, [], PowerAuthSignatureKeyId.DEVICE_EC))
                 .toThrow({ errorCode: PowerAuthErrorCode.WRONG_PARAMETER })
         }
         for (const keyId of [PowerAuthSignatureKeyId.DEVICE_EC, ...(this.supportsMlDsa ? [PowerAuthSignatureKeyId.DEVICE_ML_DSA] : [])]) {

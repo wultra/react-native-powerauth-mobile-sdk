@@ -73,7 +73,7 @@ export class PowerAuthActivation {
      * The activation's `name` parameter is recommended to set to device name. The name of activation will be associated with
      * an activation record on PowerAuth Server.
      * 
-     * @param identityAttributes Custom activation parameters that are used to prove identity of a user (each object value is serialized and used).
+     * @param identityAttributes Custom activation parameters that are used to prove identity of a user (all values must be strings).
      * @param name Activation name to be used for the activation.
      * @returns New instance of `PowerAuthActivation`.
      */

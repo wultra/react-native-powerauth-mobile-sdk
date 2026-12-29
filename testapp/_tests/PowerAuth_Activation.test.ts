@@ -256,6 +256,18 @@ export class PowerAuth_ActivationTests extends TestWithActivation {
         expect(await this.sdk.hasValidActivation()).toBe(false)
     }
 
+    async testIdentityAttributesWithNonStringValue() {
+        // Android ignores attributes that are not strings.
+        if (Platform.OS !== 'ios') {
+            return
+        }
+        await this.sdk.removeActivationLocal()
+        const activation = PowerAuthActivation.createWithIdentityAttributes({ username: 'john', pin: 1234 }, 'RN')
+        await expect(async () => await this.sdk.createActivation(activation))
+            .toThrow({ errorCode: PowerAuthErrorCode.INVALID_ACTIVATION_OBJECT })
+        expect(await this.sdk.canStartActivation()).toBe(true)
+    }
+
     async testOidcActivationData() {
         const sdk = this.helper.sdk
         expect(sdk).toBeDefined()

@@ -14,9 +14,15 @@ Consider consultation with our technical support when accessing the native objec
 
 To access the native `PowerAuthSDK` object on iOS, use the `LiftPowerAuthSdk` helper method.
 
+```swift
+import PowerAuth2
+import ReactNativePowerauthMobileSdk
+
+let sdk: PowerAuthSDK? = LiftPowerAuthSdk("myPowerauthInstance", bridge)
+```
+
 ```objc
 #import "LiftPowerAuthSdk.h"
-#import <PowerAuth2/PowerAuthSDK.h>
 
 // The `bridge` (of type `RCTBridge`) availability depends on the place, where you're trying to access the PowerAuthSDK object.
 // For example, you can access it in the AppDelegate that implements `RCTAppDelegate` or as property of an `RCTBridgeModule`.
