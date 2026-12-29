@@ -20,3 +20,25 @@ jobs:
           env-file: ${{ secrets.ENV_TEST_FILE }}
       - name: Library build
         run: yarn packAll
+
+  release-ios:
+    name: Release build (iOS, RN)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      # The same Xcode version as in the E2E tests.
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+    steps:
+      - name: Checkout the repo
+        uses: actions/checkout@v7
+      - name: Prepare environment
+        uses: ./.github/actions/prepare
+      - name: Cache React Native SPM artifacts
+        uses: actions/cache@v4
+        with:
+          # Prebuilt React Native xcframeworks that `react-native spm` downloads.
+          path: ~/Library/Caches/ReactNative/spm-artifacts
+          key: pa-ci-v3-${{ runner.os }}-${{ runner.arch }}-rn-spm-artifacts-v1-${{ hashFiles('yarn.lock') }}
+      # E2E tests run Debug builds. Some linker errors appear only in Release.
+      - name: Archive the test app
+        run: yarn buildReactIos
